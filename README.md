@@ -2,9 +2,9 @@
 
 A personal vision board and goal planner. 
 
-Built with Next.js (App Router), React, TypeScript, Tailwind CSS and Supabase. AI planning through OpenAI is optional.
+Built with Next.js, React, TypeScript, Tailwind CSS and Supabase. AI planning through OpenAI is optional.
 
-**Try it without installing:** download [docs/demo.html](docs/demo.html) and open it in a browser. It's a static copy of the app with about three months of sample data. Nothing is saved, and the AI breakdown is simulated.
+**Try it without installing:** download [docs/demo.html](docs/demo.html) and open it in a browser. It's a static copy of the app with about three months of sample data. 
 
 ## Screenshots
 
@@ -14,7 +14,7 @@ Built with Next.js (App Router), React, TypeScript, Tailwind CSS and Supabase. A
 
 ### Weekly plan
 
-The daily, weekly and monthly views list your steps for a period, next to a sidebar of your big goals.
+The daily, weekly and monthly views list your steps for a period.
 
 ![Weekly view listing four weekly goals beside the Big goals sidebar](docs/screenshots/weekly.png)
 
@@ -26,10 +26,8 @@ The daily, weekly and monthly views list your steps for a period, next to a side
 
 Describe your time and constraints, and optionally set a finish date. The plan comes back as milestones, weekly goals and daily tasks with minute estimates, which you can edit before saving.
 
-<p>
   <img src="docs/screenshots/breakdown.png" alt="Break down this goal dialog with constraints and a finish date" width="49%">
-  <img src="docs/screenshots/breakdown-plan.png" alt="Generated plan with a December milestone, a weekly goal and a task for each day" width="49%">
-</p>
+  <img src="docs/screenshots/breakdown-plan.png" alt="Generated plan with a December milestone, a weekly goal and a task for each day">
 
 ## Features
 
