@@ -8,23 +8,18 @@ Built with Next.js, React, TypeScript, Tailwind CSS and Supabase. AI planning th
 
 ## Screenshots
 
-### Vision board and today's overview
+Vision board and today's overview
 
 ![Home page with four goal cards and the Today, This week and This month overview](docs/screenshots/home.png)
-
-### Weekly plan
 
 The daily, weekly and monthly views list your steps for a period.
 
 ![Weekly view listing four weekly goals beside the Big goals sidebar](docs/screenshots/weekly.png)
 
-### Progress
-
 ![Progress tab with totals, a heatmap, a weekly bar chart and recent wins](docs/screenshots/progress.png)
 
-### AI goal breakdown
 
-Describe your time and constraints, and optionally set a finish date. The plan comes back as milestones, weekly goals and daily tasks with minute estimates, which you can edit before saving.
+AI goal breakdown
 
   <img src="docs/screenshots/breakdown.png" alt="Break down this goal dialog with constraints and a finish date" width="49%">
   <img src="docs/screenshots/breakdown-plan.png" alt="Generated plan with a December milestone, a weekly goal and a task for each day">
