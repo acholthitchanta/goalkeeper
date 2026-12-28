@@ -25,6 +25,15 @@ enable_signup = true
 enable_signup = true
 enable_confirmations = false
 
+# Google sign-in. Set enabled = true after adding the credentials to supabase/.env
+# (see README.md). The Google OAuth client's redirect URI must be
+# http://127.0.0.1:54321/auth/v1/callback for local development.
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+skip_nonce_check = true
+
 [storage]
 enabled = true
 file_size_limit = "10MiB"

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import Cover from "./cover";
-import { iso, levels, type Editor, type Goal, type Step } from "./model";
+import { iso, type Editor, type Goal, type Plan, type Step } from "./model";
 
 export default function EditDialog({editor, client, session, goals, steps, date, close, saved}: {
   editor: Editor; client: SupabaseClient; session: Session; goals: Goal[];
@@ -12,7 +12,7 @@ export default function EditDialog({editor, client, session, goals, steps, date,
   const [error,setError] = useState("");
   const [file,setFile] = useState<File>();
   const [remove,setRemove] = useState(false);
-  const [draft,setDraft] = useState<Record<string,string | number>>();
+  const [draft,setDraft] = useState<Plan>();
   const [goalId,setGoalId] = useState(editor.goal?.id ?? "");
   const [parent,setParent] = useState(editor.kind === "step" ? editor.step?.parent_id ?? editor.parent?.id ?? "" : "");
   const goal = editor.goal;
@@ -36,7 +36,8 @@ export default function EditDialog({editor, client, session, goals, steps, date,
       const {error} = await bucket.upload(photo,file);
       if (error) throw error;
     }
-    const row = {title: String(data.get("title")).trim(), motivation: data.get("motivation"), meaning: data.get("meaning"), photo};
+    // One "why" field now. Older goals kept it in motivation, which is cleared once merged.
+    const row = {title: String(data.get("title")).trim(), motivation: "", meaning: String(data.get("meaning")).trim(), photo};
     const table = client.from("goals");
     const {error} = await (goal ? table.update(row).eq("id",id) : table.insert({...row,id})).select("id").single();
     if (error) {
@@ -70,25 +71,75 @@ export default function EditDialog({editor, client, session, goals, steps, date,
         const response = await fetch("/api/plan", {
           method: "POST",
           headers: {"Content-Type":"application/json", Authorization:"Bearer "+session.access_token},
-          body: JSON.stringify({goal:editor.goal.title,focus:data.get("focus"),date:iso(date)})
+          body: JSON.stringify({goal:editor.goal.title,focus:data.get("focus"),date:iso(date),
+            deadline:data.get("deadline") || undefined})
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Could not generate suggestions.");
         setDraft(result);
         return;
       }
-      const ids = levels.map(() => crypto.randomUUID());
-      const {error} = await client.from("steps").insert(levels.map((level,index) => ({
-        id: ids[index], parent_id: ids[index-1] ?? null, goal_id: editor.goal.id,
-        level, scheduled: iso(date), title: String(data.get(level)).trim(),
-        minutes: level === "daily" ? Number(data.get("minutes")) : null
-      })));
+      // Blank daily tasks are skipped. Parents are listed before children, so one insert keeps the links valid.
+      const ids = new Map(draft.steps.map(s => [s.key, crypto.randomUUID()]));
+      const rows = draft.steps.flatMap(s => {
+        const title = String(data.get(s.key) ?? "").trim();
+        if (!title) return [];
+        return [{id: ids.get(s.key), parent_id: s.parent ? ids.get(s.parent) : null, goal_id: editor.goal.id,
+          level: s.level, scheduled: s.scheduled, title,
+          minutes: s.level === "daily" ? Number(data.get(s.key+":minutes")) : null}];
+      });
+      const {error} = await client.from("steps").insert(rows);
       if (error) throw error;
-      saved("Plan added for "+iso(date)+".");
+      saved("Added "+rows.length+" steps to "+editor.goal.title+".");
     } catch (err) {
       setError(err && typeof err === "object" && "message" in err ? String(err.message) : "Could not save changes.");
     } finally { setBusy(false); }
   }
+
+  async function removeStep() {
+    if (!step) return;
+    // Sub-steps reference their parent, so they're deleted in the same statement.
+    const ids = [step.id];
+    for (let i = 0; i < ids.length; i++) ids.push(...steps.filter(s => s.parent_id === ids[i]).map(s => s.id));
+    const extra = ids.length - 1;
+    if (!confirm(`Delete "${step.title}"${extra ? ` and the ${extra} step${extra === 1 ? "" : "s"} under it` : ""}? This can't be undone.`)) return;
+    setBusy(true);
+    setError("");
+    const {error} = await client.from("steps").delete().in("id", ids);
+    if (error) { setError(error.message); setBusy(false); return; }
+    saved(extra ? `Deleted ${ids.length} steps.` : "Step deleted.");
+  }
+
+  async function removeGoal() {
+    if (!goal || !confirm(`Delete "${goal.title}" and all of its steps? This can't be undone.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      // Steps are removed with the goal by the database (on delete cascade).
+      const {error} = await client.from("goals").delete().eq("id",goal.id).select("id").single();
+      if (error) throw error;
+      if (goal.photo) {
+        const old = await client.storage.from("goal-photos").remove([goal.photo]);
+        if (old.error) return saved("Goal deleted, but its cover could not be removed from Storage.");
+      }
+      saved("Deleted "+goal.title+".");
+    } catch (err) {
+      setError(err && typeof err === "object" && "message" in err ? String(err.message) : "Could not delete the goal.");
+      setBusy(false);
+    }
+  }
+
+  const branch = (parent: string | null): ReactNode => draft?.steps.filter(s => s.parent === parent).map(s =>
+    <div key={s.key} className={"plan-step "+s.level}>
+      <label>{s.label}
+        <span className="flex gap-2">
+          <input name={s.key} required={s.level !== "daily"} maxLength={200} defaultValue={s.title}/>
+          {s.level === "daily" && <input className="minutes" name={s.key+":minutes"} type="number" required min={1} max={1440}
+            defaultValue={s.minutes ?? 20} aria-label={s.label+" minutes"}/>}
+        </span>
+      </label>
+      {branch(s.key)}
+    </div>);
 
   return <dialog ref={ref} onCancel={e=>{e.preventDefault(); if(!busy) close();}} aria-label={title}>
     <div className="row"><h2>{title}</h2><button disabled={busy} aria-label="Close" onClick={close}>×</button></div>
@@ -105,8 +156,8 @@ export default function EditDialog({editor, client, session, goals, steps, date,
           {goal?.photo && !file && <button className="link" type="button" onClick={()=>setRemove(!remove)}>
             {remove ? "keep photo" : "remove photo"}</button>}
           <label>What do I want to accomplish?<input name="title" required maxLength={200} defaultValue={goal?.title}/></label>
-          <label>Why do I want this?<textarea name="motivation" defaultValue={goal?.motivation}/></label>
-          <label>What does it mean to me?<textarea name="meaning" defaultValue={goal?.meaning}/></label>
+          <label>Why does this matter to me?<textarea name="meaning"
+            defaultValue={[goal?.motivation, goal?.meaning].filter(Boolean).join("\n\n")}/></label>
         </>}
         {editor.kind === "step" && <>
           <label>Goal<select value={goalId} disabled={!!step} onChange={e=>{setGoalId(e.target.value);setParent("");}}>
@@ -124,13 +175,19 @@ export default function EditDialog({editor, client, session, goals, steps, date,
         {editor.kind === "plan" && <>
           <p>{editor.goal.title} · {iso(date)}</p>
           {!draft ? <><label>Time available and constraints<textarea maxLength={500} name="focus" placeholder="I have 20 minutes today and an exam on Friday."/></label>
-            <small>Generating sends the goal title, date and these notes to OpenAI. You can edit the suggestions before saving.</small></>
-            : <>{levels.map(level=><label key={level}>{level}<input name={level} required maxLength={200} defaultValue={draft[level]}/></label>)}
-              <label>Minutes today<input name="minutes" type="number" required min={1} max={1440} defaultValue={draft.minutes}/></label>
+            <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>
+            <small>A finish date sizes the plan: within a week makes it a weekly goal, within a month a monthly goal, later a long-term goal. Generating sends the goal title, dates and these notes to OpenAI. You can edit the suggestions before saving.</small></>
+            : <>{draft.scope !== "open" && <p>Planned as a {draft.scope === "yearly" ? "long-term" : draft.scope} goal, due {draft.deadline}.</p>}
+              {draft.scope === "yearly" && <small>Each month has a milestone. Weekly goals and daily tasks cover the near term; break the goal down again later for the next stretch.</small>}
+              <small className="block">Edit anything before saving. Clear a daily task to skip that day. The number is minutes.</small>
+              {branch(null)}
               <button type="button" onClick={()=>setDraft(undefined)}>revise constraints</button></>}
         </>}
         <p role="alert">{error}</p>
-        <div className="flex justify-end items-center gap-6 mt-6"><button type="button" onClick={close}>cancel</button>
+        <div className="flex justify-end items-center gap-6 mt-6">
+          {editor.kind === "goal" && goal && <button type="button" className="mr-auto danger" onClick={removeGoal}>delete goal</button>}
+          {step && <button type="button" className="mr-auto danger" onClick={removeStep}>delete</button>}
+          <button type="button" onClick={close}>cancel</button>
           <button className="primary">{busy ? "working…" : editor.kind === "plan" && !draft ? "generate plan" : "save"}</button>
         </div>
       </fieldset>

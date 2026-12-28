@@ -28,3 +28,11 @@ export function period(d: Date, level: Level) {
   if (level === "monthly") return iso(d).slice(0,7);
   return iso(level === "weekly" ? monday(d) : d);
 }
+
+// A generated breakdown. Steps are in calendar order, with parents (by key) listed before their children.
+export type Scope = "weekly" | "monthly" | "yearly" | "open";
+export type PlanStep = {
+  key: string; level: Level; scheduled: string; parent: string | null; label: string;
+  title: string; minutes: number | null;
+};
+export type Plan = { scope: Scope; deadline?: string; steps: PlanStep[] };

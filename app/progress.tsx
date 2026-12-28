@@ -42,7 +42,7 @@ export default function Progress({goals,steps,selected}: {goals:Goal[];steps:Ste
     <div className="charts">
       <figure>
         <figcaption>Days you showed up</figcaption>
-        <div className="heat" style={{gridTemplateColumns:"repeat("+weeks+",1fr)"}}>
+        <div className="heat" style={{gridTemplateColumns:"repeat("+weeks+",minmax(0,1fr))"}}>
           {days.map(d=>{
             const n=counts.get(iso(d))??0;
             const label=short(d)+" · "+countLabel(n);

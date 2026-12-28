@@ -1,15 +1,29 @@
 @import "tailwindcss";
 
-:root {color-scheme:dark;--bg:#111;--fg:#eee;--muted:#aaa;--line:#303030;--blue:#84adff;--empty:#252525}
-.light {color-scheme:light;--bg:#faf9f6;--fg:#171717;--muted:#626262;--line:#ddd;--blue:#3465bc;--empty:#e7e7e7}
+/* Reserve the scrollbar's space so tabs of different heights don't shift sideways. */
+html {scrollbar-gutter:stable}
+
+:root {color-scheme:dark;--accent:#e5736c;--card:#1a1a1a;--bg:#111;--fg:#eee;--muted:#aaa;--line:#303030;--blue:#84adff;--empty:#252525}
+.light {color-scheme:light;--accent:#c4473d;--card:#fff;--bg:#faf9f6;--fg:#171717;--muted:#626262;--line:#ddd;--blue:#3465bc;--empty:#e7e7e7}
 * {border-radius:0!important}
 body,.shell,dialog {background:var(--bg);color:var(--fg);font:15px/1.6 "Century Gothic","Avenir Next","Segoe UI",Arial,sans-serif}
-.shell {min-height:100svh}
+.shell {min-height:100svh;display:flex;flex-direction:column}
+.shell > main {flex:1;width:100%}
+.site-footer {display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 3%;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.site-footer button {font-size:13px;color:var(--fg)}
+.site-footer button:hover {color:var(--blue)}
 button {cursor:pointer;text-align:left;overflow-wrap:anywhere}
 button:hover,.link,button[aria-pressed=true],nav [aria-current] {color:var(--blue)}
 button:disabled {opacity:.6;cursor:default}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible {outline:1px solid var(--blue);outline-offset:3px}
 header {position:sticky;top:0;padding:21px 3%;background:var(--bg);z-index:2}
+.site-header {display:flex;align-items:center;gap:32px}
+.site-header nav {margin-left:auto}
+.brand {display:block;flex:none;line-height:0}
+/* The logo is black; show it white on the dark theme. */
+.brand img {filter:invert(1)}
+.light .brand img {filter:none}
+.brand:hover img {opacity:.8}
 nav button {font-size:17px;letter-spacing:-.3px}
 nav [aria-current] {text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 main {padding:46px 3% 80px;max-width:1750px;margin:auto}
@@ -25,8 +39,19 @@ small {font-size:13px}
 .link {font-size:14px}
 .intro {max-width:520px;margin:8vh auto;padding:30px}
 .empty {padding:40px 0;border-top:1px solid var(--line)}
-.board article {display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-.board p {font-size:14px;line-height:1.75}
+.card {position:relative;display:grid;grid-template-columns:minmax(120px,38%) 1fr;min-width:0;background:var(--card)}
+.card-cover {display:block;min-height:190px}
+.card-edit {position:absolute;top:10px;left:10px;z-index:1;display:grid;place-items:center;width:30px;height:30px;background:#111c;color:#eee;border:1px solid #fff3}
+.card-edit:hover {color:var(--blue);background:#111e}
+.card-cover .cover {height:100%;aspect-ratio:auto;margin:0}
+.card-cover .cover span {font-size:clamp(30px,5vw,64px)}
+.card-body {display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:18px 22px}
+.card-body .title {font-size:16px}
+.card-body p {margin-top:8px}
+.card-actions {display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;margin-top:10px;font-size:13px;color:var(--muted)}
+.card-actions button:first-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-actions .link {flex:none;font-size:13px}
+.board p {font-size:13px;line-height:1.6}
 .board .meaning {color:var(--fg)}
 .cover {display:grid;place-items:center;width:100%;aspect-ratio:1.05;background-position:center;background-size:cover;background-repeat:no-repeat;margin-bottom:20px;overflow:hidden}
 .cover span {color:#f1e7c9;font:bold clamp(30px,7vw,130px)/1 Georgia;letter-spacing:-.08em}
@@ -36,6 +61,7 @@ small {font-size:13px}
 .art2 {background-image:linear-gradient(156deg,transparent 55%,#aa3925 55% 72%,transparent 72%),radial-gradient(circle at 70% 40%,#23201a 15%,#d99339 15% 22%,#23201a 22% 34%,#d99339 34%)}
 .art3 {background-image:repeating-linear-gradient(117deg,#60304c 0 23px,#ad6576 24px 46px,#d19e95 47px 52px)}
 .progress {display:flex;align-items:center;gap:14px;width:100%;padding-top:20px;margin-top:auto}
+.card .progress {padding-top:14px}
 .progress div {flex:1;background:var(--line);height:4px}
 .progress span {display:block;height:100%;background:var(--blue)}
 .board article:nth-child(4n+1) .progress span {background:#a3b67e}
@@ -46,7 +72,10 @@ article .next {margin-top:18px}
 .next button {font-size:14px;margin-top:5px}
 .planner {display:grid;grid-template-columns:29% minmax(0,1fr);gap:7%}
 aside {position:sticky;top:100px;align-self:start;max-height:calc(100svh - 120px);overflow:auto}
-.side {display:block;padding:24px 0;width:100%;border-bottom:1px solid var(--line);font-size:14px}
+.side {display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:stretch;padding:20px 0;width:100%;border-bottom:1px solid var(--line);font-size:14px}
+.side .cover {aspect-ratio:1;width:100%;height:auto;align-self:start;margin:0}
+.side .cover span {font-size:22px}
+.side-text {min-width:0}
 .day {display:grid;text-align:center;gap:5px;font-size:19px;padding:10px 0;border-bottom:1px solid var(--line)}
 .day[aria-pressed=true] {border-bottom:2px solid var(--blue)}
 .task,.win {border-bottom:1px solid var(--line);padding:17px 0}
@@ -64,10 +93,30 @@ input::file-selector-button {color:var(--blue);margin-right:10px;cursor:pointer}
 textarea {min-height:85px}
 .primary {background:var(--blue);color:var(--bg);font-size:14px;padding:10px 17px;font-weight:600}
 .primary:hover {color:var(--bg);opacity:.9}
+.plan-step label {margin:10px 0}
+.plan-step.weekly,.plan-step.daily {padding-left:16px;border-left:1px solid var(--line)}
+.plan-step.monthly > label,.plan-step.weekly > label {color:var(--fg)}
+.plan-step .minutes {width:80px;flex:none}
+.danger {color:var(--accent)}
+.overview {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:24px}
+.overview section {min-width:0}
+.overview .title {margin-top:2px}
+.overview-bar {padding:10px 0 6px}
+.overview-item {display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.overview-item input {appearance:none;display:grid;place-items:center;border:1px solid #888;width:16px;height:16px;cursor:pointer;align-self:center}
+.overview-item input:checked {background:var(--blue);border-color:var(--blue)}
+.overview-item input:checked:after {content:"✓";font-size:12px;line-height:1;color:#111}
+.overview-item .minutes {color:var(--accent);font-size:12px;white-space:nowrap;text-align:right}
+.overview-item button {min-width:0}
+.danger:hover {color:#ff8f87}
+.oauth {display:flex;align-items:center;gap:14px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.oauth button {border:1px solid var(--line);padding:9px 16px;color:var(--fg)}
+.oauth button:hover {border-color:var(--blue);color:var(--blue)}
 [role=alert] {color:var(--fg)}
 .metrics {margin-top:36px;padding:24px 0;border-block:1px solid var(--line)}
 .metrics strong {display:block;font-size:32px;line-height:1.2}
-.charts {display:grid;grid-template-columns:1fr 1fr;gap:7%;margin:40px 0}
+.stats,.charts figure {min-width:0}
+.charts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7%;margin:40px 0}
 figcaption {margin-bottom:20px}
 .heat {display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);height:150px;gap:3px}
 [data-count] {background:var(--empty)}
@@ -79,27 +128,30 @@ figcaption {margin-bottom:20px}
 .heat button[aria-pressed=true],.heat button:hover {outline:1px solid var(--fg)}
 figure small i {display:block;width:10px;height:10px}
 .bars {height:150px;display:flex;align-items:end;gap:4px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0 36px,var(--empty) 36px 37px)}
-.bars div {display:flex;flex:1;height:100%;justify-content:end;align-items:center;flex-direction:column}
+.bars div {display:flex;flex:1;min-width:0;height:100%;justify-content:end;align-items:center;flex-direction:column}
 .bars i {width:100%;background:var(--blue)}
 .win>div {overflow-wrap:anywhere;min-width:0}
 .win>small {white-space:nowrap}
 @media(max-width:1000px){
-  .charts {grid-template-columns:1fr;gap:32px}
+  .charts {grid-template-columns:minmax(0,1fr);gap:32px}
   .planner {gap:5%}
   h1 {font-size:26px}
 }
 @media(max-width:700px){
-  header.row {padding:16px 4%;flex-wrap:wrap;gap:10px}
-  nav {width:100%;justify-content:space-between;gap:7px!important}
+  .site-header {padding:16px 4%;flex-wrap:wrap;gap:10px}
+  .site-header nav {order:3;width:100%;margin-left:0;justify-content:space-between;gap:7px!important}
   nav button {font-size:14px}
-  header>div {margin-left:auto}
+  .site-header .theme {margin-left:auto}
   main {padding:22px 5% 60px}
   .planner {display:flex;flex-direction:column;gap:32px}
   aside {position:static;max-height:none;width:100%}
-  .side {padding:12px 0}
+  .side {padding:12px 0;grid-template-columns:72px minmax(0,1fr);gap:12px}
   .side .progress {padding-top:8px}
   .title {font-size:17px}
-  .board .cover span {font-size:80px}
+  .overview {grid-template-columns:1fr;gap:32px}
+  .card {grid-template-columns:110px 1fr}
+  .card-cover {min-height:150px}
+  .card-body {padding:14px 16px}
   .task {font-size:14px;gap:9px}
   .heat {gap:2px}
   .row {flex-wrap:wrap}
