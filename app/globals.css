@@ -143,7 +143,7 @@ figure small i {display:block;width:10px;height:10px}
   nav button {font-size:14px}
   .site-header .theme {margin-left:auto}
   main {padding:22px 5% 60px}
-  .planner {display:flex;flex-direction:column;gap:32px}
+  .planner {display:flex;flex-direction:column-reverse;gap:32px}
   aside {position:static;max-height:none;width:100%}
   .side {padding:12px 0;grid-template-columns:72px minmax(0,1fr);gap:12px}
   .side .progress {padding-top:8px}
@@ -157,3 +157,9 @@ figure small i {display:block;width:10px;height:10px}
   .row {flex-wrap:wrap}
   .title.row,.win.row {flex-wrap:nowrap}
 }
+
+/* inline SVG icons (app/icons.tsx) */
+.icon {display:inline-block;vertical-align:-2px;flex:none}
+.icon.before {margin-right:6px}
+.icon.after {margin-left:5px}
+.icon.solo {vertical-align:middle}

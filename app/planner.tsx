@@ -5,6 +5,7 @@ import EditDialog from "./editor";
 import Progress from "./progress";
 import Footer from "./footer";
 import Image from "next/image";
+import Icon from "./icons";
 import { iso, monday, shift, period, type Goal, type Step, type Editor, type Level } from "./model";
 
 const tabs = ["home","daily","weekly","monthly","progress"] as const;
@@ -20,8 +21,6 @@ async function fetchSteps(client: SupabaseClient) {
     if (data.length < size) return {data:rows,error:null};
   }
 }
-const pencil = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-  strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>;
 const format = (d:Date,options:Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-US",options);
 
 export default function Planner({session,client}:{session:Session;client:SupabaseClient}) {
@@ -59,7 +58,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
     setSteps(all=>all.map(item=>item.id===s.id ? data as Step : item));
   }
   const focus = goals.find(g=>g.id===selected) ?? goals[0];
-  const addGoal = <button className="link" onClick={()=>setEditor({kind:"goal"})}>＋ add a goal</button>;
+  const addGoal = <button className="link" onClick={()=>setEditor({kind:"goal"})}><Icon name="plus"/>add a goal</button>;
   const today = new Date();
   const start = monday(date);
   const week = Array.from({length:7},(_,i)=>shift(start,i));
@@ -97,7 +96,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
         </div>;
       })}
       {!items.length && <p>Nothing planned yet.</p>}
-      <button className="link mt-3" onClick={()=>open(today)}>open {level} ↗</button>
+      <button className="link mt-3" onClick={()=>open(today)}>open {level}<Icon name="arrowUpRight" place="after"/></button>
     </section>;
   }
 
@@ -110,7 +109,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
         const next = open.find(s=>s.level==="daily") ?? open[0];
         const edit = ()=>setEditor({kind:"goal",goal:g});
         return <article key={g.id} className="card">
-          <button className="card-edit" aria-label={"Edit "+g.title} title="Edit goal" onClick={edit}>{pencil}</button>
+          <button className="card-edit" aria-label={"Edit "+g.title} title="Edit goal" onClick={edit}><Icon name="pencil" place="solo"/></button>
           <button className="card-cover" aria-label={"Edit "+g.title} onClick={edit}>
             <Cover key={g.photo ?? "blank"} client={client} path={g.photo} index={index}/>
           </button>
@@ -122,8 +121,8 @@ export default function Planner({session,client}:{session:Session;client:Supabas
               <button title="Next small step" onClick={()=>{
                 if (!next) return setEditor({kind:"step",level:"daily",goal:g});
                 setSelected(g.id); setDate(new Date(next.scheduled+"T12:00"));setView(next.level);
-              }}>{next ? "next: "+next.title : "＋ add a step"}</button>
-              <button className="link" onClick={()=>{setDate(new Date());setEditor({kind:"plan",goal:g});}}>✧ break down</button>
+              }}>{next ? "next: "+next.title : <><Icon name="plus"/>add a step</>}</button>
+              <button className="link" onClick={()=>{setDate(new Date());setEditor({kind:"plan",goal:g});}}><Icon name="sparkles"/>break down</button>
             </div>
           </div>
         </article>;
@@ -136,7 +135,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
     </div>}
     {!!goals.length && <>
       <div className="row next mt-14"><h3>Today · {format(today,{month:"long",day:"numeric"})}</h3>
-        <button className="link" onClick={()=>{setDate(today);setSelected("");setView("daily");}}>view daily plan ↗</button></div>
+        <button className="link" onClick={()=>{setDate(today);setSelected("");setView("daily");}}>view daily plan<Icon name="arrowUpRight" place="after"/></button></div>
       <div className="overview">{(["daily","weekly","monthly"] as const).map(overview)}</div>
     </>}
   </>;
@@ -166,8 +165,8 @@ export default function Planner({session,client}:{session:Session;client:Supabas
       {sidebar}
       <section>
         <div className="row"><h1>{title}</h1>
-          <div className="flex gap-4 items-center"><button aria-label="Previous" onClick={()=>navigate(-1)}>←</button>
-            <button onClick={()=>setDate(new Date())}>today</button><button aria-label="Next" onClick={()=>navigate(1)}>→</button>
+          <div className="flex gap-4 items-center"><button aria-label="Previous" onClick={()=>navigate(-1)}><Icon name="chevronLeft" size={18} place="solo"/></button>
+            <button onClick={()=>setDate(new Date())}>today</button><button aria-label="Next" onClick={()=>navigate(1)}><Icon name="chevronRight" size={18} place="solo"/></button>
           </div>
         </div>
         <p>{list.filter(s=>s.done).length} of {list.length} complete</p>
@@ -176,7 +175,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
             <small>{format(d,{weekday:"short"}).toLowerCase()}</small>{d.getDate()}</button>)}
         </div>}
         <div className="row mt-8"><h3>{level} {level==="daily"?"tasks":"goals"}</h3>
-          {focus && selected && <button className="link" onClick={()=>setEditor({kind:"plan",goal:focus})}>✧ break down goal</button>}</div>
+          {focus && selected && <button className="link" onClick={()=>setEditor({kind:"plan",goal:focus})}><Icon name="sparkles"/>break down goal</button>}</div>
         {list.map(s=>{
           const goal=goals.find(g=>g.id===s.goal_id);
           if (!goal) return null;
@@ -189,11 +188,11 @@ export default function Planner({session,client}:{session:Session;client:Supabas
             </button>
             {level==="daily" ? <small>{s.minutes && s.minutes+" min"}</small> :
               <button className="link" onClick={()=>setEditor({kind:"step",goal,parent:s,level:level==="monthly"?"weekly":"daily"})}>
-                ＋ {level==="monthly"?"week":"task"}</button>}
+                <Icon name="plus"/>{level==="monthly"?"week":"task"}</button>}
           </div>;
         })}
         {focus ? <button className="mt-6 link" onClick={()=>setEditor({kind:"step",goal:focus,level})}>
-          ＋ add {level==="daily"?"a task":"a goal"}</button> : <p>Add a big goal to start planning.</p>}
+          <Icon name="plus"/>add {level==="daily"?"a task":"a goal"}</button> : <p>Add a big goal to start planning.</p>}
       </section>
     </div>;
   }
@@ -204,7 +203,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
       </button>
       <nav className="flex gap-4 sm:gap-8">{tabs.map(tab=><button key={tab} aria-current={view===tab?"page":undefined}
         onClick={()=>setView(tab)}>{tab}</button>)}</nav>
-      <button className="theme" aria-label="Switch theme" onClick={()=>setLight(!light)}>{light?"☾":"☼"}</button>
+      <button className="theme" aria-label="Switch theme" onClick={()=>setLight(!light)}><Icon name={light?"moon":"sun"} size={18} place="solo"/></button>
     </header>
     <main>
       {notice && <p role="status" className="mb-6">{notice} <button className="link" onClick={()=>load()}>refresh</button></p>}

@@ -175,7 +175,7 @@ figure small i {display:block;width:10px;height:10px}
   nav button {font-size:14px}
   .site-header .theme {margin-left:auto}
   main {padding:22px 5% 60px}
-  .planner {display:flex;flex-direction:column;gap:32px}
+  .planner {display:flex;flex-direction:column-reverse;gap:32px}
   aside {position:static;max-height:none;width:100%}
   .side {padding:12px 0;grid-template-columns:72px minmax(0,1fr);gap:12px}
   .side .progress {padding-top:8px}
@@ -189,6 +189,12 @@ figure small i {display:block;width:10px;height:10px}
   .row {flex-wrap:wrap}
   .title.row,.win.row {flex-wrap:nowrap}
 }
+
+/* inline SVG icons (app/icons.tsx) */
+.icon {display:inline-block;vertical-align:-2px;flex:none}
+.icon.before {margin-right:6px}
+.icon.after {margin-left:5px}
+.icon.solo {vertical-align:middle}
 
 </style>
 </head>
@@ -329,7 +335,15 @@ for (const g of goals) if (COVERS[g.cover]) g.photo = COVERS[g.cover];
 const startView = location.hash.slice(1);
 const state = {view:["home","daily","weekly","monthly","progress"].includes(startView) ? startView : "home", date:new Date(today), selected:"", light:false, notice:"", signedIn:true, weeks:12, picked:""};
 const tabs = ["home","daily","weekly","monthly","progress"];
-const pencil = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`;
+const ICONS = {
+  arrowUpRight:'<path d="M7 7h10v10"/><path d="M7 17 17 7"/>', chevronLeft:'<path d="m15 18-6-6 6-6"/>', chevronRight:'<path d="m9 18 6-6-6-6"/>',
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>', check:'<path d="M20 6 9 17l-5-5"/>', close:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  pencil:'<path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  sparkles:'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'};
+const icon = (name, place = "before", size = 14) => `<svg class="icon ${place}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+const pencil = icon("pencil", "solo");
 const LOGO = document.querySelector("link[rel=icon]").href;
 
 const cover = (g, index) => `<span class="cover art${index%4}"${g.photo ? ` style="background-image:url('${g.photo}')"` : ""}>${g.photo ? "" : `<span>${String(index+1).padStart(2,"0")}</span>`}</span>`;
@@ -359,11 +373,11 @@ function overview(level) {
         <span class="minutes">${level === "daily" && s.minutes ? s.minutes+" min" : ""}</span>
       </div>`; }).join("")}
     ${items.length ? "" : `<p>Nothing planned yet.</p>`}
-    <button class="link mt-3" data-a="open" data-level="${level}" data-d="${T}">open ${level} ↗</button>
+    <button class="link mt-3" data-a="open" data-level="${level}" data-d="${T}">open ${level}${icon("arrowUpRight","after")}</button>
   </section>`;
 }
 function home() {
-  return `<div class="row"><h1>My ${today.getFullYear()} Plan</h1><button class="link" data-a="add-goal">＋ add a goal</button></div>
+  return `<div class="row"><h1>My ${today.getFullYear()} Plan</h1><button class="link" data-a="add-goal">${icon("plus")}add a goal</button></div>
   <p>Goals that I want to achieve this year!</p>
   <div class="board grid lg:grid-cols-2 gap-x-10 gap-y-8 mt-10">
     ${goals.map((g, index) => {
@@ -377,14 +391,14 @@ function home() {
           ${why(g) ? `<p class="meaning">${esc(why(g))}</p>` : ""}
           ${progress(g)}
           <div class="card-actions">
-            <button title="Next small step" data-a="next" data-g="${g.id}">${next ? "next: "+esc(next.title) : "＋ add a step"}</button>
-            <button class="link" data-a="plan" data-g="${g.id}">✧ break down</button>
+            <button title="Next small step" data-a="next" data-g="${g.id}">${next ? "next: "+esc(next.title) : icon("plus")+"add a step"}</button>
+            <button class="link" data-a="plan" data-g="${g.id}">${icon("sparkles")}break down</button>
           </div>
         </div>
       </article>`; }).join("")}
   </div>
   ${goals.length ? `<div class="row next mt-14"><h3>Today · ${format(today,{month:"long",day:"numeric"})}</h3>
-    <button class="link" data-a="open" data-level="daily" data-d="${T}">view daily plan ↗</button></div>
+    <button class="link" data-a="open" data-level="daily" data-d="${T}">view daily plan${icon("arrowUpRight","after")}</button></div>
     <div class="overview">${["daily","weekly","monthly"].map(overview).join("")}</div>`
   : `<div class="empty"><h2>What would you like to make time for?</h2><p>Add your first goal, a photo that inspires you, and a note about what it means to you.</p><button class="primary mt-5" data-a="add-goal">start my board</button></div>`}`;
 }
@@ -397,7 +411,7 @@ function sidebar() {
       ${cover(g, i)}
       <span class="side-text"><span class="title block">${esc(g.title)}</span><span class="block muted mt-2">${esc(g.meaning || g.motivation)}</span>${progress(g)}</span>
     </button>`).join("")}
-    <div class="mt-5"><button class="link" data-a="add-goal">＋ add a goal</button></div>
+    <div class="mt-5"><button class="link" data-a="add-goal">${icon("plus")}add a goal</button></div>
   </aside>`;
 }
 function planner(level) {
@@ -411,22 +425,22 @@ function planner(level) {
   return `<div class="planner">${sidebar()}
     <section>
       <div class="row"><h1>${title}</h1>
-        <div class="flex gap-4 items-center"><button aria-label="Previous" data-a="nav" data-n="-1">←</button>
-          <button data-a="today">today</button><button aria-label="Next" data-a="nav" data-n="1">→</button></div>
+        <div class="flex gap-4 items-center"><button aria-label="Previous" data-a="nav" data-n="-1">${icon("chevronLeft","solo",18)}</button>
+          <button data-a="today">today</button><button aria-label="Next" data-a="nav" data-n="1">${icon("chevronRight","solo",18)}</button></div>
       </div>
       <p>${list.filter(s => s.done).length} of ${list.length} complete</p>
       ${level === "daily" ? `<div class="grid grid-cols-7 gap-2 my-8">${week.map(d => `<button class="day" aria-pressed="${iso(date) === iso(d)}" data-a="day" data-d="${iso(d)}"><small>${format(d,{weekday:"short"}).toLowerCase()}</small>${d.getDate()}</button>`).join("")}</div>` : ""}
       <div class="row mt-8"><h3>${level} ${level === "daily" ? "tasks" : "goals"}</h3>
-        ${focus && state.selected ? `<button class="link" data-a="plan" data-g="${focus.id}">✧ break down goal</button>` : ""}</div>
+        ${focus && state.selected ? `<button class="link" data-a="plan" data-g="${focus.id}">${icon("sparkles")}break down goal</button>` : ""}</div>
       ${list.map(s => { const g = goals.find(x => x.id === s.goal_id); if (!g) return "";
         const parent = steps.find(p => p.id === s.parent_id);
         return `<div class="task">
           <input type="checkbox" data-toggle="${s.id}" aria-label="Complete ${esc(s.title)}"${s.done ? " checked" : ""}>
           <button data-a="edit-step" data-id="${s.id}"><span class="${s.done ? "line-through muted" : ""}">${esc(s.title)}</span><small class="block">${esc(g.title)}${parent ? " / "+esc(parent.title) : ""}</small></button>
           ${level === "daily" ? `<small>${s.minutes ? s.minutes+" min" : ""}</small>`
-            : `<button class="link" data-a="add-step" data-g="${g.id}" data-parent="${s.id}" data-level="${level === "monthly" ? "weekly" : "daily"}">＋ ${level === "monthly" ? "week" : "task"}</button>`}
+            : `<button class="link" data-a="add-step" data-g="${g.id}" data-parent="${s.id}" data-level="${level === "monthly" ? "weekly" : "daily"}">${icon("plus")}${level === "monthly" ? "week" : "task"}</button>`}
         </div>`; }).join("")}
-      ${focus ? `<button class="mt-6 link" data-a="add-step" data-g="${focus.id}" data-level="${level}">＋ add ${level === "daily" ? "a task" : "a goal"}</button>` : `<p>Add a big goal to start planning.</p>`}
+      ${focus ? `<button class="mt-6 link" data-a="add-step" data-g="${focus.id}" data-level="${level}">${icon("plus")}add ${level === "daily" ? "a task" : "a goal"}</button>` : `<p>Add a big goal to start planning.</p>`}
     </section>
   </div>`;
 }
@@ -470,7 +484,7 @@ function progressView() {
     </div>
     <div class="row mt-10"><h3>${picked ? "Wins · "+short(at(picked)) : "Recent wins"}</h3>${picked ? `<button class="link" data-a="showall">show all days</button>` : ""}</div>
     ${recent.length ? "" : `<p>${picked ? "No steps recorded that day." : "Your completed steps will appear here."}</p>`}
-    ${recent.slice(0, picked ? recent.length : 6).map(w => `<div class="win row"><div><span class="link">✓　</span>${esc(w.title)}<small class="block">${esc(goals.find(g => g.id === w.goal_id)?.title)} · ${w.level}</small></div><small>${short(w.when)}</small></div>`).join("")}
+    ${recent.slice(0, picked ? recent.length : 6).map(w => `<div class="win row"><div><span class="link">${icon("check")}</span>${esc(w.title)}<small class="block">${esc(goals.find(g => g.id === w.goal_id)?.title)} · ${w.level}</small></div><small>${short(w.when)}</small></div>`).join("")}
   </section>`;
 }
 
@@ -500,7 +514,7 @@ function render() {
   app.innerHTML = `<header class="site-header">
       <button class="brand" aria-label="Goalkeeper home" data-a="view" data-v="home"><img src="${LOGO}" alt="" width="34" height="34"></button>
       <nav class="flex gap-4 sm:gap-8">${tabs.map(t => `<button${state.view === t ? ' aria-current="page"' : ""} data-a="view" data-v="${t}">${t}</button>`).join("")}</nav>
-      <button class="theme" aria-label="Switch theme" data-a="theme">${state.light ? "☾" : "☼"}</button>
+      <button class="theme" aria-label="Switch theme" data-a="theme">${icon(state.light ? "moon" : "sun", "solo", 18)}</button>
     </header>
     <main>
       ${state.notice ? `<p role="status" class="mb-6">${esc(state.notice)} <button class="link" data-a="dismiss">refresh</button></p>` : ""}
@@ -546,7 +560,7 @@ function renderDialog(busy = false, error = "") {
         <button type="button" data-d="revise">revise constraints</button>`);
   }
   const primary = busy ? "working…" : e.kind === "plan" && !draft ? "generate plan" : "save";
-  dlg.innerHTML = `<div class="row"><h2>${title}</h2><button aria-label="Close" data-d="close">×</button></div>
+  dlg.innerHTML = `<div class="row"><h2>${title}</h2><button aria-label="Close" data-d="close">${icon("close","solo",18)}</button></div>
     <form id="editor"><fieldset${busy ? " disabled" : ""} style="border:0;min-width:0">${body}
       <p role="alert">${esc(error)}</p>
       <div class="flex justify-end items-center gap-6 mt-6">

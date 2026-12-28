@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "./icons";
 import { iso, monday, shift, type Goal, type Step } from "./model";
 
 const short = (d:Date) => d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
@@ -71,7 +72,7 @@ export default function Progress({goals,steps,selected}: {goals:Goal[];steps:Ste
       {picked && <button className="link" onClick={()=>setPicked("")}>show all days</button>}</div>
     {!recent.length && <p>{picked?"No steps recorded that day.":"Your completed steps will appear here."}</p>}
     {recent.slice(0,picked ? recent.length : 6).map(w=><div className="win row" key={w.id}>
-      <div><span className="link">✓　</span>{w.title}<small className="block">{goals.find(g=>g.id===w.goal_id)?.title} · {w.level}</small></div>
+      <div><span className="link"><Icon name="check"/></span>{w.title}<small className="block">{goals.find(g=>g.id===w.goal_id)?.title} · {w.level}</small></div>
       <small>{short(w.when)}</small>
     </div>)}
   </section>;

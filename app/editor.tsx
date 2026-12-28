@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import Cover from "./cover";
+import Icon from "./icons";
 import { iso, type Editor, type Goal, type Plan, type Step } from "./model";
 
 export default function EditDialog({editor, client, session, goals, steps, date, close, saved}: {
@@ -142,7 +143,7 @@ export default function EditDialog({editor, client, session, goals, steps, date,
     </div>);
 
   return <dialog ref={ref} onCancel={e=>{e.preventDefault(); if(!busy) close();}} aria-label={title}>
-    <div className="row"><h2>{title}</h2><button disabled={busy} aria-label="Close" onClick={close}>×</button></div>
+    <div className="row"><h2>{title}</h2><button disabled={busy} aria-label="Close" onClick={close}><Icon name="close" size={18} place="solo"/></button></div>
     <form onSubmit={submit}>
       <fieldset disabled={busy}>
         {editor.kind === "goal" && <>
