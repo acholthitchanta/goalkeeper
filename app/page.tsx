@@ -28,7 +28,7 @@ export default function Page() {
   }, []);
 
   if (!db) return <><main className="intro">
-    <h1>goal,keeper</h1>
+    <h1>Goalkeeper</h1>
     <p>Connect your Supabase project to get started. Copy .env.example to .env.local, add the project URL and publishable key, then restart Next.js.</p>
     <p>See README.md for database and photo storage setup.</p>
   </main><Footer/></>;
@@ -64,7 +64,7 @@ export default function Page() {
   }
 
   return <><main className="intro">
-    <h1>goal,keeper</h1>
+    <h1>Goalkeeper</h1>
     <p>Your goals, why they matter, and the next small step.</p>
     <form action={authenticate}>
       <label>Email<input name="email" type="email" required autoComplete="email" /></label>

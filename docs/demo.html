@@ -478,7 +478,7 @@ function progressView() {
 const footer = action => `<footer class="site-footer"><span>Goalkeeper © ${today.getFullYear()} Faye Cholthitchanta</span>${action}</footer>`;
 function signIn() {
   return `<main class="intro">
-    <h1>goal,keeper</h1>
+    <h1>Goalkeeper</h1>
     <p>Your goals, why they matter, and the next small step.</p>
     <form id="login">
       <label>Email<input name="email" type="email" required autocomplete="email"></label>
@@ -498,7 +498,7 @@ function render() {
   const dlg = document.getElementById("dlg");
   dlg.classList.toggle("light", state.light);
   app.innerHTML = `<header class="site-header">
-      <button class="brand" aria-label="goal,keeper home" data-a="view" data-v="home"><img src="${LOGO}" alt="" width="34" height="34"></button>
+      <button class="brand" aria-label="Goalkeeper home" data-a="view" data-v="home"><img src="${LOGO}" alt="" width="34" height="34"></button>
       <nav class="flex gap-4 sm:gap-8">${tabs.map(t => `<button${state.view === t ? ' aria-current="page"' : ""} data-a="view" data-v="${t}">${t}</button>`).join("")}</nav>
       <button class="theme" aria-label="Switch theme" data-a="theme">${state.light ? "☾" : "☼"}</button>
     </header>
