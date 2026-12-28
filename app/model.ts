@@ -1,0 +1,30 @@
+export type Goal = {
+  id: string; title: string; motivation: string; meaning: string; photo: string | null;
+};
+export const levels = ["monthly","weekly","daily"] as const;
+export type Level = typeof levels[number];
+export type Step = {
+  id: string; goal_id: string; parent_id: string | null; level: Level; title: string;
+  scheduled: string; minutes: number | null; done: boolean; completed_at: string | null;
+};
+export type Editor =
+  | { kind: "goal"; goal?: Goal }
+  | { kind: "step"; goal: Goal; level: Level; step?: Step; parent?: Step }
+  | { kind: "plan"; goal: Goal };
+
+export function iso(date: Date) {
+  const digits = (n: number) => String(n).padStart(2,"0");
+  return [date.getFullYear(), digits(date.getMonth()+1), digits(date.getDate())].join("-");
+}
+export function shift(date: Date, days: number) {
+  const d = new Date(date);
+  d.setDate(d.getDate()+days);
+  return d;
+}
+export function monday(date: Date) {
+  return shift(date, -((date.getDay()+6)%7));
+}
+export function period(d: Date, level: Level) {
+  if (level === "monthly") return iso(d).slice(0,7);
+  return iso(level === "weekly" ? monday(d) : d);
+}
