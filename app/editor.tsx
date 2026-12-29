@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import Cover from "./cover";
 import Icon from "./icons";
-import { iso, monday, period, type Editor, type Goal, type Plan, type Step } from "./model";
+import { iso, monday, period, shift, type Editor, type Goal, type Plan, type Step } from "./model";
+
+const MAX_DAYS = 366;
+const WEEKDAYS = ["mon","tue","wed","thu","fri","sat","sun"];
 
 export default function EditDialog({editor, client, session, goals, steps, date, close, saved}: {
   editor: Editor; client: SupabaseClient; session: Session; goals: Goal[];
@@ -25,6 +28,20 @@ export default function EditDialog({editor, client, session, goals, steps, date,
   const mine = steps.filter(s => s.goal_id === goalId);
   const replaced = editor.kind !== "adjust" ? [] : mine.filter(s => !s.done &&
     (s.level === "daily" ? s.scheduled >= iso(date) : s.level === "weekly" && s.scheduled >= iso(monday(date))));
+  // "Break down" without AI: the same task every chosen weekday until an end date.
+  const [manual,setManual] = useState(false);
+  const [amount,setAmount] = useState(30);
+  const [unit,setUnit] = useState<"day" | "week">("day");
+  const [weekdays,setWeekdays] = useState([true,true,true,true,true,true,true]); // Monday first
+  const [until,setUntil] = useState(() => iso(shift(date, 27)));
+  const schedule = (() => {
+    const dates: string[] = [];
+    for (let d = new Date(date); iso(d) <= until && dates.length <= MAX_DAYS; d = shift(d, 1))
+      if (weekdays[(d.getDay()+6)%7]) dates.push(iso(d));
+    const count = weekdays.filter(Boolean).length;
+    const minutes = unit === "day" ? amount : count ? Math.round(amount / count) : 0;
+    return {dates, minutes};
+  })();
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -76,6 +93,18 @@ export default function EditDialog({editor, client, session, goals, steps, date,
       const target = goals.find(g => g.id === goalId);
       if (!target) throw new Error("Pick a goal.");
       const adjusting = editor.kind === "adjust";
+      if (editor.kind === "plan" && manual) {
+        const {dates, minutes} = schedule;
+        const name = String(data.get("task")).trim();
+        if (!dates.length) throw new Error("Pick at least one day before the end date.");
+        if (dates.length > MAX_DAYS) throw new Error("Choose an end date within a year.");
+        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)
+          throw new Error(unit === "week" && minutes < 1 ? "That's under a minute a day. Add time or pick fewer days." : "Each day needs 1–1440 minutes.");
+        const {error} = await client.from("steps").insert(dates.map(scheduled =>
+          ({goal_id: target.id, parent_id: null, level: "daily", title: name, scheduled, minutes})));
+        if (error) throw error;
+        return saved(`Added ${dates.length} daily tasks to ${target.title}.`);
+      }
       if (!draft) {
         // Adjusting keeps the goal's milestones, so the model gets them plus recent progress to build on.
         const adjust = adjusting ? {
@@ -215,7 +244,31 @@ export default function EditDialog({editor, client, session, goals, steps, date,
         </>}
         {editor.kind === "plan" && <>
           <p>{editor.goal.title} · {iso(date)}</p>
-          {!draft ? <><label>Time available and constraints<textarea maxLength={500} name="focus" placeholder="I have 20 minutes today and an exam on Friday."/></label>
+          <div className="tabs" role="tablist" aria-label="How to break down this goal">
+            <button type="button" role="tab" aria-selected={!manual} onClick={()=>setManual(false)}><Icon name="sparkles"/>generate a plan</button>
+            <button type="button" role="tab" aria-selected={manual} onClick={()=>setManual(true)}><Icon name="refresh"/>set a routine</button>
+          </div>
+          {manual ? <>
+            <label>Task<input name="task" required maxLength={200} defaultValue={"Work on "+editor.goal.title}/></label>
+            <label>Time I want to spend
+              <span className="flex gap-2">
+                <input type="number" required min={1} max={unit === "day" ? 1440 : 10080} value={amount || ""}
+                  onChange={e=>setAmount(Math.round(Number(e.target.value)))} aria-label="Minutes"/>
+                <select value={unit} onChange={e=>setUnit(e.target.value as "day" | "week")} aria-label="Per">
+                  <option value="day">minutes a day</option><option value="week">minutes a week</option>
+                </select>
+              </span>
+            </label>
+            <div className="weekdays" role="group" aria-label="Days">
+              {WEEKDAYS.map((d,i)=><button type="button" key={d} aria-pressed={weekdays[i]}
+                onClick={()=>setWeekdays(weekdays.map((on,j)=>j===i ? !on : on))}>{d}</button>)}
+            </div>
+            <label>Until<input type="date" required min={iso(date)} max={iso(shift(date, MAX_DAYS-1))} value={until}
+              onChange={e=>setUntil(e.target.value)}/></label>
+            <small className="block">{schedule.dates.length && schedule.minutes >= 1
+              ? `Adds ${schedule.dates.length} daily task${schedule.dates.length === 1 ? "" : "s"} of ${schedule.minutes} min, starting ${iso(date)}.`
+              : "Pick days and enough time to make at least one task."}</small>
+          </> : !draft ? <><label>Time available and constraints<textarea maxLength={500} name="focus" placeholder="I have 20 minutes today and an exam on Friday."/></label>
             <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>
             <small>A finish date sizes the plan: within a week makes it a weekly goal, within a month a monthly goal, later a long-term goal. You can edit the suggestions before saving.</small></>
             : <>{draft.scope !== "open" && <p>Planned as a {draft.scope === "yearly" ? "long-term" : draft.scope} goal, due {draft.deadline}.</p>}
@@ -243,7 +296,8 @@ export default function EditDialog({editor, client, session, goals, steps, date,
           {editor.kind === "goal" && goal && <button type="button" className="mr-auto danger" onClick={removeGoal}>delete goal</button>}
           {step && <button type="button" className="mr-auto danger" onClick={removeStep}>delete</button>}
           <button type="button" onClick={close}>cancel</button>
-          <button className="primary">{busy ? "working…" : (editor.kind === "plan" || editor.kind === "adjust") && !draft
+          <button className="primary">{busy ? "working…" : editor.kind === "plan" && manual ? "add tasks"
+            : (editor.kind === "plan" || editor.kind === "adjust") && !draft
             ? "generate plan" : editor.kind === "adjust" ? "replace plan" : "save"}</button>
         </div>
       </fieldset>

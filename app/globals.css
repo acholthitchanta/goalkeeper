@@ -118,6 +118,13 @@ textarea {min-height:85px}
 .plan-step.weekly,.plan-step.daily {padding-left:16px;border-left:1px solid var(--line)}
 .plan-step.monthly > label,.plan-step.weekly > label {color:var(--fg)}
 .plan-step .minutes {width:80px;flex:none}
+.tabs {display:flex;gap:24px;margin-top:14px;border-bottom:1px solid var(--line)}
+.tabs button {padding:8px 0;margin-bottom:-1px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button:hover {color:var(--fg)}
+.tabs button[aria-selected=true] {color:var(--blue);border-bottom-color:var(--blue)}
+.weekdays {display:flex;gap:6px;margin:4px 0 0}
+.weekdays button {flex:1;text-align:center;padding:6px 0;font-size:13px;border:1px solid var(--line);color:var(--muted)}
+.weekdays button[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}
 .danger {color:var(--accent)}
 .overview {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:24px}
 .overview section {min-width:0}
