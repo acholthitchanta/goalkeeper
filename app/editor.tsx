@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import Cover from "./cover";
 import Icon from "./icons";
-import { iso, type Editor, type Goal, type Plan, type Step } from "./model";
+import { iso, monday, period, type Editor, type Goal, type Plan, type Step } from "./model";
 
 export default function EditDialog({editor, client, session, goals, steps, date, close, saved}: {
   editor: Editor; client: SupabaseClient; session: Session; goals: Goal[];
@@ -19,7 +19,12 @@ export default function EditDialog({editor, client, session, goals, steps, date,
   const goal = editor.goal;
   const step = editor.kind === "step" ? editor.step : undefined;
   const title = editor.kind === "goal" ? (goal ? "Edit goal" : "Add a goal")
-    : editor.kind === "plan" ? "Break down this goal" : (step ? "Edit" : "Add") + " " + editor.level + " step";
+    : editor.kind === "plan" ? "Break down this goal" : editor.kind === "adjust" ? "Adjust my plan"
+    : (step ? "Edit" : "Add") + " " + editor.level + " step";
+  // Adjusting replaces the chosen goal's unfinished weekly goals from this week on and daily tasks from today on.
+  const mine = steps.filter(s => s.goal_id === goalId);
+  const replaced = editor.kind !== "adjust" ? [] : mine.filter(s => !s.done &&
+    (s.level === "daily" ? s.scheduled >= iso(date) : s.level === "weekly" && s.scheduled >= iso(monday(date))));
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -68,12 +73,21 @@ export default function EditDialog({editor, client, session, goals, steps, date,
         if (error) throw error;
         return saved();
       }
+      const target = goals.find(g => g.id === goalId);
+      if (!target) throw new Error("Pick a goal.");
+      const adjusting = editor.kind === "adjust";
       if (!draft) {
+        // Adjusting keeps the goal's milestones, so the model gets them plus recent progress to build on.
+        const adjust = adjusting ? {
+          milestones: mine.filter(s => s.level === "monthly" && s.scheduled.slice(0,7) >= iso(date).slice(0,7)).slice(0,12)
+            .map(s => ({title: s.title, month: s.scheduled.slice(0,7)})),
+          done: mine.filter(s => s.done && s.level !== "monthly").slice(-30).map(s => s.title)
+        } : undefined;
         const response = await fetch("/api/plan", {
           method: "POST",
           headers: {"Content-Type":"application/json", Authorization:"Bearer "+session.access_token},
-          body: JSON.stringify({goal:editor.goal.title,focus:data.get("focus"),date:iso(date),
-            deadline:data.get("deadline") || undefined})
+          body: JSON.stringify({goal:target.title,focus:data.get("focus"),date:iso(date),
+            deadline:data.get("deadline") || undefined, adjust})
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Could not generate suggestions.");
@@ -85,13 +99,39 @@ export default function EditDialog({editor, client, session, goals, steps, date,
       const rows = draft.steps.flatMap(s => {
         const title = String(data.get(s.key) ?? "").trim();
         if (!title) return [];
-        return [{id: ids.get(s.key), parent_id: s.parent ? ids.get(s.parent) : null, goal_id: editor.goal.id,
+        // A new weekly goal joins the goal's existing milestone for that month, if there is one.
+        const milestone = adjusting && s.level === "weekly"
+          ? mine.find(m => m.level === "monthly" && m.scheduled.slice(0,7) === s.scheduled.slice(0,7))?.id ?? null : null;
+        return [{id: ids.get(s.key)!, parent_id: s.parent ? ids.get(s.parent)! : milestone, goal_id: target.id,
           level: s.level, scheduled: s.scheduled, title,
           minutes: s.level === "daily" ? Number(data.get(s.key+":minutes")) : null}];
       });
       const {error} = await client.from("steps").insert(rows);
       if (error) throw error;
-      saved("Added "+rows.length+" steps to "+editor.goal.title+".");
+      if (!adjusting) return saved("Added "+rows.length+" steps to "+target.title+".");
+
+      // Steps that stay (completed ones, or overdue tasks from earlier this week) but sit under a replaced
+      // weekly goal move to the new goal for their week. The database won't delete a step that still has children.
+      const replacedIds = new Set(replaced.map(s => s.id));
+      const weekOf = (d: string) => period(new Date(d+"T12:00"), "weekly");
+      const newWeeks = new Map(rows.filter(r => r.level === "weekly").map(r => [weekOf(r.scheduled), r.id]));
+      const moves = new Map<string | null, string[]>();
+      for (const s of steps) if (s.parent_id && replacedIds.has(s.parent_id) && !replacedIds.has(s.id)) {
+        const to = newWeeks.get(weekOf(s.scheduled)) ?? null;
+        moves.set(to, [...(moves.get(to) ?? []), s.id]);
+      }
+      // IDs go in the request URL, so work in batches. Daily tasks are deleted before the weekly goals above them.
+      const batches = (ids: string[]) => Array.from({length: Math.ceil(ids.length/100)}, (_, i) => ids.slice(i*100, i*100+100));
+      for (const [to, moved] of moves) for (const batch of batches(moved)) {
+        const {error} = await client.from("steps").update({parent_id: to}).in("id", batch);
+        if (error) throw error;
+      }
+      const order = [...replaced].sort((a, b) => (a.level === "daily" ? 0 : 1) - (b.level === "daily" ? 0 : 1));
+      for (const batch of batches(order.map(s => s.id))) {
+        const {error} = await client.from("steps").delete().in("id", batch);
+        if (error) throw error;
+      }
+      saved(`Replaced ${replaced.length} steps with ${rows.length} new ones for ${target.title}.`);
     } catch (err) {
       setError(err && typeof err === "object" && "message" in err ? String(err.message) : "Could not save changes.");
     } finally { setBusy(false); }
@@ -177,10 +217,24 @@ export default function EditDialog({editor, client, session, goals, steps, date,
           <p>{editor.goal.title} · {iso(date)}</p>
           {!draft ? <><label>Time available and constraints<textarea maxLength={500} name="focus" placeholder="I have 20 minutes today and an exam on Friday."/></label>
             <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>
-            <small>A finish date sizes the plan: within a week makes it a weekly goal, within a month a monthly goal, later a long-term goal. Generating sends the goal title, dates and these notes to OpenAI. You can edit the suggestions before saving.</small></>
+            <small>A finish date sizes the plan: within a week makes it a weekly goal, within a month a monthly goal, later a long-term goal. You can edit the suggestions before saving.</small></>
             : <>{draft.scope !== "open" && <p>Planned as a {draft.scope === "yearly" ? "long-term" : draft.scope} goal, due {draft.deadline}.</p>}
               {draft.scope === "yearly" && <small>Each month has a milestone. Weekly goals and daily tasks cover the near term; break the goal down again later for the next stretch.</small>}
               <small className="block">Edit anything before saving. Clear a daily task to skip that day. The number is minutes.</small>
+              {branch(null)}
+              <button type="button" onClick={()=>setDraft(undefined)}>revise constraints</button></>}
+        </>}
+        {editor.kind === "adjust" && <>
+          <label>Goal<select value={goalId} disabled={!!draft} onChange={e=>setGoalId(e.target.value)}>
+            {goals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}
+          </select></label>
+          {!draft ? <><label>What changed?<textarea maxLength={500} name="focus" placeholder="I fell behind last week and only have 15 minutes on weekdays now."/></label>
+            <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>
+            <small>Makes new weekly goals and daily tasks for this goal. You review them first; saving replaces the {replaced.length} unfinished
+              weekly and daily step{replaced.length === 1 ? "" : "s"} from this week on. Completed steps and monthly milestones stay.
+              </small></>
+            : <><small className="block">Edit anything before saving. Clear a daily task to skip that day. The number is minutes.
+              Saving replaces {replaced.length} unfinished step{replaced.length === 1 ? "" : "s"}.</small>
               {branch(null)}
               <button type="button" onClick={()=>setDraft(undefined)}>revise constraints</button></>}
         </>}
@@ -189,7 +243,8 @@ export default function EditDialog({editor, client, session, goals, steps, date,
           {editor.kind === "goal" && goal && <button type="button" className="mr-auto danger" onClick={removeGoal}>delete goal</button>}
           {step && <button type="button" className="mr-auto danger" onClick={removeStep}>delete</button>}
           <button type="button" onClick={close}>cancel</button>
-          <button className="primary">{busy ? "working…" : editor.kind === "plan" && !draft ? "generate plan" : "save"}</button>
+          <button className="primary">{busy ? "working…" : (editor.kind === "plan" || editor.kind === "adjust") && !draft
+            ? "generate plan" : editor.kind === "adjust" ? "replace plan" : "save"}</button>
         </div>
       </fieldset>
     </form>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import Cover from "./cover";
 import EditDialog from "./editor";
@@ -6,6 +6,7 @@ import Progress from "./progress";
 import Footer from "./footer";
 import Image from "next/image";
 import Icon from "./icons";
+import Settings, { type Accent } from "./settings";
 import { iso, monday, shift, period, type Goal, type Step, type Editor, type Level } from "./model";
 
 const tabs = ["home","daily","weekly","monthly","progress"] as const;
@@ -23,6 +24,28 @@ async function fetchSteps(client: SupabaseClient) {
 }
 const format = (d:Date,options:Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-US",options);
 
+// Click the minutes to edit them in place. Enter or clicking away saves, Escape cancels.
+// Values outside 1–1440 (the database limit) are ignored and the old value stays.
+const MAX_MINUTES = 1440;
+function Minutes({step,save}:{step:Step;save:(minutes:number)=>void}) {
+  const [editing,setEditing] = useState(false);
+  const cancelled = useRef(false);
+  if (!editing) return <button className="minutes" title="Edit estimated minutes"
+    onClick={()=>{cancelled.current=false;setEditing(true);}}>{step.minutes ? step.minutes+" min" : "– min"}</button>;
+  return <input className="minutes" type="number" inputMode="numeric" min={1} max={MAX_MINUTES} step={1} autoFocus
+    aria-label={"Estimated minutes for "+step.title} defaultValue={step.minutes ?? ""} onFocus={e=>e.target.select()}
+    onKeyDown={e=>{
+      if (e.key==="Enter") e.currentTarget.blur();
+      if (e.key==="Escape") {cancelled.current=true;setEditing(false);}
+    }}
+    onBlur={e=>{
+      setEditing(false);
+      const n = Number(e.target.value);
+      if (cancelled.current || !Number.isInteger(n) || n<1 || n>MAX_MINUTES || n===step.minutes) return;
+      save(n);
+    }}/>;
+}
+
 export default function Planner({session,client}:{session:Session;client:SupabaseClient}) {
   const [view,setView] = useState<typeof tabs[number]>("home");
   const [goals,setGoals] = useState<Goal[]>([]);
@@ -31,6 +54,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
   const [date,setDate] = useState(()=>new Date());
   const [editor,setEditor] = useState<Editor>();
   const [light,setLight] = useState(false);
+  const [accent,setAccent] = useState<Accent>("blue");
   const [ready,setReady] = useState(false);
   const [notice,setNotice] = useState("");
 
@@ -54,6 +78,11 @@ export default function Planner({session,client}:{session:Session;client:Supabas
 
   async function complete(s:Step) {
     const {data,error} = await client.from("steps").update({done:!s.done}).eq("id",s.id).select("*").single();
+    if (error) return setNotice(error.message);
+    setSteps(all=>all.map(item=>item.id===s.id ? data as Step : item));
+  }
+  async function setMinutes(s:Step,minutes:number) {
+    const {data,error} = await client.from("steps").update({minutes}).eq("id",s.id).select("*").single();
     if (error) return setNotice(error.message);
     setSteps(all=>all.map(item=>item.id===s.id ? data as Step : item));
   }
@@ -92,7 +121,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
             <span className={s.done?"line-through muted":""}>{s.title}</span>
             {goal && <small className="block">{goal.title}</small>}
           </button>
-          <span className="minutes">{level==="daily" && s.minutes ? s.minutes+" min" : ""}</span>
+          {level==="daily" ? <Minutes step={s} save={minutes=>setMinutes(s,minutes)}/> : <span/>}
         </div>;
       })}
       {!items.length && <p>Nothing planned yet.</p>}
@@ -100,7 +129,12 @@ export default function Planner({session,client}:{session:Session;client:Supabas
   }
 
   const home = <>
-    <div className="row"><h1>My {today.getFullYear()} Plan</h1>{addGoal}</div>
+    <div className="row"><h1>My {today.getFullYear()} Plan</h1>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">{addGoal}
+        {!!goals.length && <button className="link" onClick={()=>{setDate(new Date());setEditor({kind:"adjust",goal:goals[0]});}}>
+          <Icon name="refresh"/>adjust my plan</button>}
+      </div>
+    </div>
     <p>Goals that I want to achieve this year!</p>
     <div className="board grid lg:grid-cols-2 gap-x-10 gap-y-8 mt-10">
       {goals.map((g,index)=>{
@@ -184,7 +218,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
               <span className={s.done?"line-through muted":""}>{s.title}</span>
               <small className="block">{goal.title}{parent && " / "+parent.title}</small>
             </button>
-            {level==="daily" ? <small>{s.minutes && s.minutes+" min"}</small> :
+            {level==="daily" ? <Minutes step={s} save={minutes=>setMinutes(s,minutes)}/> :
               <button className="link" onClick={()=>setEditor({kind:"step",goal,parent:s,level:level==="monthly"?"weekly":"daily"})}>
                 <Icon name="plus"/>{level==="monthly"?"week":"task"}</button>}
           </div>;
@@ -194,14 +228,14 @@ export default function Planner({session,client}:{session:Session;client:Supabas
       </section>
     </div>;
   }
-  return <div className={light?"shell light":"shell"}>
+  return <div className={light?"shell light":"shell"} data-accent={accent}>
     <header className="site-header">
       <button className="brand" aria-label="Goalkeeper home" onClick={()=>setView("home")}>
         <Image src="/logo.svg" alt="" width={34} height={34} priority/>
       </button>
       <nav className="flex gap-4 sm:gap-8">{tabs.map(tab=><button key={tab} aria-current={view===tab?"page":undefined}
         onClick={()=>setView(tab)}>{tab}</button>)}</nav>
-      <button className="theme" aria-label="Switch theme" onClick={()=>setLight(!light)}><Icon name={light?"moon":"sun"} size={18} place="solo"/></button>
+      <Settings light={light} setLight={setLight} accent={accent} setAccent={setAccent}/>
     </header>
     <main>
       {notice && <p role="status" className="mb-6">{notice} <button className="link" onClick={()=>load()}>refresh</button></p>}

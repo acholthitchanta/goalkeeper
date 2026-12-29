@@ -10,7 +10,9 @@ export type Step = {
 export type Editor =
   | { kind: "goal"; goal?: Goal }
   | { kind: "step"; goal: Goal; level: Level; step?: Step; parent?: Step }
-  | { kind: "plan"; goal: Goal };
+  | { kind: "plan"; goal: Goal }
+  // Replans one goal's unfinished weekly goals and daily tasks from this week on.
+  | { kind: "adjust"; goal: Goal };
 
 export function iso(date: Date) {
   const digits = (n: number) => String(n).padStart(2,"0");

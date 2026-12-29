@@ -20,6 +20,27 @@ header {position:sticky;top:0;padding:21px 3%;background:var(--bg);z-index:2}
 .site-header {display:flex;align-items:center;gap:32px}
 .site-header nav {margin-left:auto}
 .brand {display:block;flex:none;line-height:0}
+/* Color theme picker (app/accent.tsx). Each choice replaces --blue in both themes. */
+.shell[data-accent=green] {--blue:#7fcf9a}
+.shell[data-accent=purple] {--blue:#b79cff}
+.shell[data-accent=orange] {--blue:#f0a35e}
+.shell[data-accent=pink] {--blue:#f28bb8}
+.light[data-accent=green] {--blue:#2f7d4f}
+.light[data-accent=purple] {--blue:#6a4bc4}
+.light[data-accent=orange] {--blue:#b25e12}
+.light[data-accent=pink] {--blue:#b33a74}
+/* Settings dropdown (app/settings.tsx) */
+.settings {position:relative;line-height:0}
+.settings-menu {position:absolute;top:calc(100% + 14px);right:0;width:190px;padding:16px;line-height:1.6;background:var(--card);border:1px solid var(--line);z-index:3}
+.settings-menu h3:not(:first-child) {margin-top:14px}
+.settings-modes {display:flex;gap:16px;margin-top:6px;font-size:14px}
+.settings-modes button:not([aria-pressed=true]) {color:var(--muted)}
+.settings-modes button:not([aria-pressed=true]):hover {color:var(--fg)}
+.settings-colors {display:flex;gap:10px;margin-top:8px}
+.swatch {display:block;width:18px;height:18px;border-radius:5px!important;border:1px solid #fff3}
+.light .swatch {border-color:#0002}
+.swatch:hover {opacity:.85}
+.swatch[aria-pressed=true] {outline:1px solid var(--fg);outline-offset:2px}
 /* The logo is black; show it white on the dark theme. */
 .brand img {filter:invert(1)}
 .light .brand img {filter:none}
@@ -108,8 +129,12 @@ textarea {min-height:85px}
 .overview-item input {appearance:none;display:grid;place-items:center;border:1px solid #888;width:16px;height:16px;cursor:pointer;align-self:center}
 .overview-item input:checked {background:var(--blue);border-color:var(--blue)}
 .overview-item input:checked:after {content:"✓";font-size:12px;line-height:1;color:#111}
-.overview-item .minutes {color:var(--accent);font-size:12px;white-space:nowrap;text-align:right}
+.overview-item .minutes,.task .minutes {color:var(--blue);font-size:12px;white-space:nowrap;text-align:right}
+.task .minutes {font-size:13px}
 .overview-item button {min-width:0}
+.overview-item input.minutes,.task input.minutes {width:6ch;padding:0 2px;background:transparent;border:0;border-bottom:1px solid var(--blue);font:inherit;font-size:12px;color:var(--blue);appearance:textfield}
+.task input.minutes {font-size:13px;height:auto;display:block;cursor:text}
+.overview-item input.minutes::-webkit-inner-spin-button,.task input.minutes::-webkit-inner-spin-button {appearance:none}
 .danger:hover {color:#ff8f87}
 .oauth {display:flex;align-items:center;gap:14px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .oauth button {border:1px solid var(--line);padding:9px 16px;color:var(--fg)}
@@ -143,7 +168,7 @@ figure small i {display:block;width:10px;height:10px}
   .site-header {padding:16px 4%;flex-wrap:wrap;gap:10px}
   .site-header nav {order:3;width:100%;margin-left:0;justify-content:space-between;gap:7px!important}
   nav button {font-size:14px}
-  .site-header .theme {margin-left:auto}
+  .site-header .settings {margin-left:auto}
   main {padding:22px 5% 60px}
   .planner {display:flex;flex-direction:column-reverse;gap:32px}
   aside {position:static;max-height:none;width:100%}
