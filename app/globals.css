@@ -101,6 +101,8 @@ textarea {min-height:85px}
 .overview {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:24px}
 .overview section {min-width:0}
 .overview .title {margin-top:2px}
+.heading-link,.heading-link:hover {font:inherit;letter-spacing:inherit;color:var(--fg)}
+.heading-link .icon {color:var(--blue)}
 .overview-bar {padding:10px 0 6px}
 .overview-item {display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
 .overview-item input {appearance:none;display:grid;place-items:center;border:1px solid #888;width:16px;height:16px;cursor:pointer;align-self:center}

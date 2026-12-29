@@ -82,7 +82,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
     const open = (d:Date)=>{setDate(d);setSelected("");setView(level);};
     return <section key={level}>
       <small className="block">{when}</small>
-      <div className="row"><h2 className="title">{heading}</h2><small>{done} of {items.length} done</small></div>
+      <div className="row"><h2 className="title"><button className="heading-link" onClick={()=>open(today)}>{heading}<Icon name="arrowUpRight" place="after"/></button></h2><small>{done} of {items.length} done</small></div>
       <div className="progress overview-bar"><div><span style={{width:(items.length ? done/items.length*100 : 0)+"%"}}/></div></div>
       {items.map(s=>{
         const goal=goals.find(g=>g.id===s.goal_id);
@@ -96,7 +96,6 @@ export default function Planner({session,client}:{session:Session;client:Supabas
         </div>;
       })}
       {!items.length && <p>Nothing planned yet.</p>}
-      <button className="link mt-3" onClick={()=>open(today)}>open {level}<Icon name="arrowUpRight" place="after"/></button>
     </section>;
   }
 
@@ -134,8 +133,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
       <button className="primary mt-5" onClick={()=>setEditor({kind:"goal"})}>start my board</button>
     </div>}
     {!!goals.length && <>
-      <div className="row next mt-14"><h3>Today · {format(today,{month:"long",day:"numeric"})}</h3>
-        <button className="link" onClick={()=>{setDate(today);setSelected("");setView("daily");}}>view daily plan<Icon name="arrowUpRight" place="after"/></button></div>
+      <div className="row next mt-14"></div>
       <div className="overview">{(["daily","weekly","monthly"] as const).map(overview)}</div>
     </>}
   </>;
