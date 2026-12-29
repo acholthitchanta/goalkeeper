@@ -20,7 +20,11 @@ export default function Cover({client, path, index, file}: {
     void load().catch(() => { if (active) setFailed(true); });
     return () => { active = false; if (url) URL.revokeObjectURL(url); };
   }, [client, path, file]);
+  // While a photo downloads, show a plain gray box with a small spinner instead of the placeholder art.
+  if (!image && !failed && (path || file)) return <span className="cover loading" role="status" aria-label="Loading photo">
+    <i className="spinner"/>
+  </span>;
   return <span className={"cover art"+index%4} style={image ? {backgroundImage:"url("+image+")"} : undefined}>
-    {!image && <span>{failed ? "photo unavailable" : path || file ? "loading…" : String(index+1).padStart(2,"0")}</span>}
+    {!image && <span>{failed ? "photo unavailable" : String(index+1).padStart(2,"0")}</span>}
   </span>;
 }

@@ -33,10 +33,12 @@ export default function EditDialog({editor, client, session, goals, steps, date,
   const [amount,setAmount] = useState(30);
   const [unit,setUnit] = useState<"day" | "week">("day");
   const [weekdays,setWeekdays] = useState([true,true,true,true,true,true,true]); // Monday first
+  const [from,setFrom] = useState(""); // blank starts today
   const [until,setUntil] = useState(() => iso(shift(date, 27)));
+  const start = from ? new Date(from+"T12:00") : date;
   const schedule = (() => {
     const dates: string[] = [];
-    for (let d = new Date(date); iso(d) <= until && dates.length <= MAX_DAYS; d = shift(d, 1))
+    for (let d = new Date(start); iso(d) <= until && dates.length <= MAX_DAYS; d = shift(d, 1))
       if (weekdays[(d.getDay()+6)%7]) dates.push(iso(d));
     const count = weekdays.filter(Boolean).length;
     const minutes = unit === "day" ? amount : count ? Math.round(amount / count) : 0;
@@ -263,10 +265,18 @@ export default function EditDialog({editor, client, session, goals, steps, date,
               {WEEKDAYS.map((d,i)=><button type="button" key={d} aria-pressed={weekdays[i]}
                 onClick={()=>setWeekdays(weekdays.map((on,j)=>j===i ? !on : on))}>{d}</button>)}
             </div>
-            <label>Until<input type="date" required min={iso(date)} max={iso(shift(date, MAX_DAYS-1))} value={until}
-              onChange={e=>setUntil(e.target.value)}/></label>
+            <span className="flex gap-2">
+              <label className="flex-1">Start (optional)<input type="date" min={iso(date)} value={from} onChange={e=>{
+                const next = e.target.value;
+                setFrom(next);
+                // Keep the end date after the new start; push it 4 weeks out if it fell behind.
+                if (next && until < next) setUntil(iso(shift(new Date(next+"T12:00"), 27)));
+              }}/></label>
+              <label className="flex-1">Until<input type="date" required min={iso(start)} max={iso(shift(start, MAX_DAYS-1))} value={until}
+                onChange={e=>setUntil(e.target.value)}/></label>
+            </span>
             <small className="block">{schedule.dates.length && schedule.minutes >= 1
-              ? `Adds ${schedule.dates.length} daily task${schedule.dates.length === 1 ? "" : "s"} of ${schedule.minutes} min, starting ${iso(date)}.`
+              ? `Adds ${schedule.dates.length} daily task${schedule.dates.length === 1 ? "" : "s"} of ${schedule.minutes} min, starting ${schedule.dates[0]}.`
               : "Pick days and enough time to make at least one task."}</small>
           </> : !draft ? <><label>Time available and constraints<textarea maxLength={500} name="focus" placeholder="I have 20 minutes today and an exam on Friday."/></label>
             <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>

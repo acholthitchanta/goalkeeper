@@ -77,6 +77,10 @@ small {font-size:13px}
 .cover {display:grid;place-items:center;width:100%;aspect-ratio:1.05;background-position:center;background-size:cover;background-repeat:no-repeat;margin-bottom:20px;overflow:hidden}
 .cover span {color:#f1e7c9;font:bold clamp(30px,7vw,130px)/1 Georgia;letter-spacing:-.08em}
 .cover span:not(:empty) {max-width:95%;overflow-wrap:anywhere}
+.cover.loading {background:var(--empty)}
+.spinner {display:block;width:20px;height:20px;border:2px solid #8884;border-top-color:#888;border-radius:50%!important;animation:spin .8s linear infinite}
+@keyframes spin {to {transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce) {.spinner {animation-duration:2.4s}}
 .art0 {background-image:linear-gradient(155deg,transparent 55%,#31463c 55% 68%,#1e322c 68%),radial-gradient(circle at 73% 27%,#d6b76c 0 15%,transparent 15.2%),linear-gradient(#657761,#96a381)}
 .art1 {background-image:repeating-radial-gradient(ellipse at 75% 30%,#203e69 0 9px,#6789b4 10px,#203e69 11px)}
 .art2 {background-image:linear-gradient(156deg,transparent 55%,#aa3925 55% 72%,transparent 72%),radial-gradient(circle at 70% 40%,#23201a 15%,#d99339 15% 22%,#23201a 22% 34%,#d99339 34%)}
