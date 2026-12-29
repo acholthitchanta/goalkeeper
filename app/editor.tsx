@@ -280,7 +280,7 @@ export default function EditDialog({editor, client, session, goals, steps, date,
               : "Pick days and enough time to make at least one task."}</small>
           </> : !draft ? <><label>Time available and constraints<textarea maxLength={500} name="focus" placeholder="I have 20 minutes today and an exam on Friday."/></label>
             <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>
-            <small>A finish date sizes the plan: within a week makes it a weekly goal, within a month a monthly goal, later a long-term goal. You can edit the suggestions before saving.</small></>
+            <small>A finish date sizes the plan: within a week makes it a weekly goal, within a month a monthly goal, later a long-term goal. You can edit the suggestions before saving. [NOTE] I have no money to pay for tokens so you'll have to contact me so your account can use the AI</small></>
             : <>{draft.scope !== "open" && <p>Planned as a {draft.scope === "yearly" ? "long-term" : draft.scope} goal, due {draft.deadline}.</p>}
               {draft.scope === "yearly" && <small>Each month has a milestone. Weekly goals and daily tasks cover the near term; break the goal down again later for the next stretch.</small>}
               <small className="block">Edit anything before saving. Clear a daily task to skip that day. The number is minutes.</small>
@@ -294,7 +294,7 @@ export default function EditDialog({editor, client, session, goals, steps, date,
           {!draft ? <><label>What changed?<textarea maxLength={500} name="focus" placeholder="I fell behind last week and only have 15 minutes on weekdays now."/></label>
             <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>
             <small>Makes new weekly goals and daily tasks for this goal. You review them first; saving replaces the {replaced.length} unfinished
-              weekly and daily step{replaced.length === 1 ? "" : "s"} from this week on. Completed steps and monthly milestones stay.
+              weekly and daily step{replaced.length === 1 ? "" : "s"} from this week on. Completed steps and monthly milestones stay. NOTE I have no money to pay for tokens so you'll have to contact me so your account can use the AI
               </small></>
             : <><small className="block">Edit anything before saving. Clear a daily task to skip that day. The number is minutes.
               Saving replaces {replaced.length} unfinished step{replaced.length === 1 ? "" : "s"}.</small>
