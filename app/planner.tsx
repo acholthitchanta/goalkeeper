@@ -75,6 +75,8 @@ export default function Planner({session,client}:{session:Session;client:Supabas
     } catch {setNotice("Connection interrupted. Try refreshing.");}
   },[client]);
   useEffect(()=>{ void load(); },[load]);
+  // Each tab opens at the top of the page instead of keeping the previous tab's scroll position.
+  useEffect(()=>{ window.scrollTo(0,0); },[view]);
 
   async function complete(s:Step) {
     const {data,error} = await client.from("steps").update({done:!s.done}).eq("id",s.id).select("*").single();
@@ -129,13 +131,13 @@ export default function Planner({session,client}:{session:Session;client:Supabas
   }
 
   const home = <>
-    <div className="row"><h1>My {today.getFullYear()} Plan</h1>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">{addGoal}
+    <div className="home-head"><h1>My {today.getFullYear()} Plan</h1>
+      <div className="home-actions flex flex-wrap items-center gap-x-6 gap-y-2">{addGoal}
         {!!goals.length && <button className="link" onClick={()=>{setDate(new Date());setEditor({kind:"adjust",goal:goals[0]});}}>
           <Icon name="refresh"/>adjust my plan</button>}
       </div>
+      <p className="home-intro">Goals that I want to achieve this year!</p>
     </div>
-    <p>Goals that I want to achieve this year!</p>
     <div className="board grid lg:grid-cols-2 gap-x-10 gap-y-8 mt-10">
       {goals.map((g,index)=>{
         const open = steps.filter(s=>s.goal_id===g.id && !s.done);

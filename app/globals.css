@@ -59,6 +59,9 @@ p {margin-top:12px;overflow-wrap:anywhere;white-space:pre-line}
 small {font-size:13px}
 .link {font-size:14px}
 .intro {max-width:520px;margin:8vh auto;padding:30px}
+/* Home heading: title with actions on the right, intro below. On phones the intro comes before the actions. */
+.home-head {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px}
+.home-intro {grid-column:1/-1}
 .empty {padding:40px 0;border-top:1px solid var(--line)}
 .card {position:relative;display:grid;grid-template-columns:minmax(120px,38%) 1fr;min-width:0;background:var(--card)}
 .card-cover {display:block;min-height:190px}
@@ -193,6 +196,9 @@ figure small i {display:block;width:10px;height:10px}
   .task {font-size:14px;gap:9px}
   .heat {gap:2px}
   .row {flex-wrap:wrap}
+  .home-head {display:flex;flex-direction:column;align-items:flex-start}
+  .home-intro {order:1}
+  .home-actions {order:2;margin-top:12px}
   .title.row,.win.row {flex-wrap:nowrap}
 }
 
