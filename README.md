@@ -2,7 +2,7 @@
 
 A personal vision board and goal planner. 
 
-Built with Next.js, React, TypeScript, Tailwind CSS and Supabase. AI planning through OpenAI is optional.
+Built with Next.js, React, TypeScript, Tailwind CSS and Supabase. ChatGPT wrapper for generating goal breakdowns (optional)
 
 **Try it without installing:** download [docs/demo.html](docs/demo.html) and open it in a browser. It's a static copy of the app with about three months of sample data. 
 
@@ -36,6 +36,6 @@ AI goal breakdown
 - **Accounts:** email/password or Google sign-in through Supabase Auth. Row-level security keeps each user's data private.
 - **Light and dark themes.**
 
-## Why the AI doesn't work
+## Why the AI might not work
 
-I don't have the money right now for ChatGPT API credits right now... Will deploy a working site later when I have the funds to do so
+I don't have the money right now for ChatGPT API credits right now... Will deploy a working site later when I have the funds to do so. For now if you wanna generate plans just message me and I'll give you the perms
