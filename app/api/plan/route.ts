@@ -87,13 +87,15 @@ const rules = "Break the goal into a calendar plan by filling every slot in the 
 
 export async function POST(request: Request) {
   const { NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
-    OPENAI_API_KEY: secret, PLANNER_AI_USER_ID: owner } = process.env;
-  if (!url || !key || !secret || !owner) return failure("Set up AI in .env.local first.", 503);
+    OPENAI_API_KEY: secret, PLANNER_AI_USER_ID: owners } = process.env;
+  // Comma-separated Supabase user IDs allowed to generate plans.
+  const allowed = new Set(owners?.split(",").map(s => s.trim()).filter(Boolean));
+  if (!url || !key || !secret || !allowed.size) return failure("Set up AI in .env.local first.", 503);
   const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   if (!token) return failure("Sign in first.", 401);
   const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: { user } } = await supabase.auth.getUser(token);
-  if (!user || user.id !== owner) return failure("AI planning is disabled for this account.", 403);
+  if (!user || !allowed.has(user.id)) return failure("AI planning is disabled for this account.", 403);
   const body = input.safeParse(await request.json().catch(() => null));
   if (!body.success) return failure("Check the goal and your planning notes.", 400);
   const { goal, focus, date, deadline } = body.data;
