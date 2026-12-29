@@ -198,9 +198,9 @@ export default function Planner({session,client}:{session:Session;client:Supabas
     return <div className="planner">
       {sidebar}
       <section>
-        <div className="row"><h1>{title}</h1>
+        <div className={"row view-head "+level}><h1>{title}</h1>
           <div className="flex gap-4 items-center"><button aria-label="Previous" onClick={()=>navigate(-1)}><Icon name="chevronLeft" size={18} place="solo"/></button>
-            <button onClick={()=>setDate(new Date())}>today</button><button aria-label="Next" onClick={()=>navigate(1)}><Icon name="chevronRight" size={18} place="solo"/></button>
+            <button onClick={()=>setDate(new Date())}>{level==="daily" ? "today" : level==="weekly" ? "this week" : "this month"}</button><button aria-label="Next" onClick={()=>navigate(1)}><Icon name="chevronRight" size={18} place="solo"/></button>
           </div>
         </div>
         <p>{list.filter(s=>s.done).length} of {list.length} complete</p>
