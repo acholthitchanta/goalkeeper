@@ -114,7 +114,8 @@ aside {position:sticky;top:100px;align-self:start;max-height:calc(100svh - 120px
 .task {display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:16px;align-items:center;font-size:16px}
 .task input {appearance:none;display:grid;place-items:center;border:1px solid #888;width:17px;height:17px;cursor:pointer}
 .task input:checked {background:var(--blue);border-color:var(--blue)}
-.task input:checked:after {content:"✓";font-size:13px;line-height:1;color:#111}
+/* Geometric check: an L of two thick strokes with square ends, rotated 45°. */
+.task input:checked:after,.overview-item input:checked:after {content:"";width:5px;height:9px;border:solid #111;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
 dialog {margin:auto;padding:28px;width:min(510px,94vw);max-height:90svh;border:1px solid var(--line)}
 dialog::backdrop {background:#000b}
 dialog .cover {width:145px;margin-top:16px}
@@ -137,7 +138,6 @@ textarea {min-height:85px}
 .overview-item {display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
 .overview-item input {appearance:none;display:grid;place-items:center;border:1px solid #888;width:16px;height:16px;cursor:pointer;align-self:center}
 .overview-item input:checked {background:var(--blue);border-color:var(--blue)}
-.overview-item input:checked:after {content:"✓";font-size:12px;line-height:1;color:#111}
 .overview-item .minutes {color:var(--accent);font-size:12px;white-space:nowrap;text-align:right}
 .overview-item button {min-width:0}
 .danger:hover {color:#ff8f87}
