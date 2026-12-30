@@ -15,7 +15,7 @@ const samples: {title: string; meaning: string; done: number; total: number; nex
 export default function Preview({logIn}: {logIn: () => void}) {
   return <div className="shell">
     <header className="site-header">
-      <span className="brand"><Image src="/logo.svg" alt="" width={34} height={34} priority/></span>
+      <span className="brand"><Image src="/logo.png" alt="" width={34} height={34} priority/></span>
       <nav className="flex gap-4 sm:gap-8">{["home","daily","weekly","monthly","progress"].map(tab=>
         <button key={tab} aria-current={tab==="home" ? "page" : undefined} onClick={tab==="home" ? undefined : logIn}>{tab}</button>)}</nav>
       <button className="link log-in" onClick={logIn}>log in</button>
