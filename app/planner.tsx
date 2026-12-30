@@ -78,16 +78,22 @@ export default function Planner({session,client}:{session:Session;client:Supabas
   // Each tab opens at the top of the page instead of keeping the previous tab's scroll position.
   useEffect(()=>{ window.scrollTo(0,0); },[view]);
 
-  async function complete(s:Step) {
-    const {data,error} = await client.from("steps").update({done:!s.done}).eq("id",s.id).select("*").single();
-    if (error) return setNotice(error.message);
-    setSteps(all=>all.map(item=>item.id===s.id ? data as Step : item));
+  // Optimistic updates: the change shows immediately and saves in the background. If the save fails, the step
+  // goes back to how it was. Each step's latest request wins, so a slow reply to an earlier click can't undo a later one.
+  const [latest] = useState(()=>new Map<string,number>()); // step id -> number of its newest request
+  async function update(s:Step,changes:Partial<Step>) {
+    const request = (latest.get(s.id) ?? 0)+1;
+    latest.set(s.id,request);
+    const put = (row:Step)=>setSteps(all=>all.map(item=>item.id===s.id ? row : item));
+    put({...s,...changes});
+    const {data,error} = await client.from("steps").update(changes).eq("id",s.id).select("*").single();
+    if (latest.get(s.id)!==request) return;
+    if (error) { put(s); return setNotice(error.message); }
+    put(data as Step); // the database's copy, with the exact completed_at
   }
-  async function setMinutes(s:Step,minutes:number) {
-    const {data,error} = await client.from("steps").update({minutes}).eq("id",s.id).select("*").single();
-    if (error) return setNotice(error.message);
-    setSteps(all=>all.map(item=>item.id===s.id ? data as Step : item));
-  }
+  // completed_at is set by the database; a local timestamp stands in until the save returns, so Progress updates right away.
+  const complete = (s:Step)=>update(s,{done:!s.done, completed_at:!s.done ? new Date().toISOString() : null});
+  const setMinutes = (s:Step,minutes:number)=>update(s,{minutes});
   const focus = goals.find(g=>g.id===selected) ?? goals[0];
   const addGoal = <button className="link" onClick={()=>setEditor({kind:"goal"})}><Icon name="plus"/>add a goal</button>;
   const today = new Date();
