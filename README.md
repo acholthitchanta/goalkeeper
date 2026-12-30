@@ -1,4 +1,4 @@
-# goalkeeper
+# GoalKeeper
 
 A personal vision board and goal planner. 
 

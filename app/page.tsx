@@ -50,7 +50,7 @@ export default function Page() {
   }, []);
 
   if (!db) return <><main className="intro">
-    <h1>Goalkeeper</h1>
+    <h1>GoalKeeper</h1>
     <p>Connect your Supabase project to get started. Copy .env.example to .env.local, add the project URL and publishable key, then restart Next.js.</p>
     <p>See README.md for database and photo storage setup.</p>
   </main><Footer/></>;

@@ -236,7 +236,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
   }
   return <div className={light?"shell light":"shell"} data-accent={accent}>
     <header className="site-header">
-      <button className="brand" aria-label="Goalkeeper home" onClick={()=>setView("home")}>
+      <button className="brand" aria-label="GoalKeeper home" onClick={()=>setView("home")}>
         <Image src="/logo.svg" alt="" width={34} height={34} priority/>
       </button>
       <nav className="flex gap-4 sm:gap-8">{tabs.map(tab=><button key={tab} aria-current={view===tab?"page":undefined}
