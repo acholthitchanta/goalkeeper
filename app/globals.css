@@ -212,10 +212,11 @@ figure small i {display:block;width:10px;height:10px}
   .task {font-size:14px;gap:9px}
   .heat,.heat-months {gap:2px}
   .row {flex-wrap:wrap}
-  /* Daily date title stays on one line, shrinking with the screen. The arrows always sit below the title. */
-  /* Full size until the screen is under 300px wide (9.2vw = 27.6px there), then it shrinks. Stays on one line;
-     a long date that still doesn't fit ends in "…". */
-  .view-head.daily h1 {white-space:nowrap;font-size:min(27.6px,9.2vw);overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  /* Daily, weekly and monthly titles stay on one line and shrink with the screen so the longest date
+     ("Wednesday, September 30", about 12.4em wide in bold Segoe UI or Arial) fits the 90vw content width:
+     7vw, capped at 27.6px. Below 300px wide the size stops shrinking (7vw = 21px there) and a title that
+     doesn't fit ends in "…". The arrows always sit below the title. */
+  .view-head h1 {white-space:nowrap;font-size:clamp(21px,7vw,27.6px);overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .view-head {flex-direction:column;align-items:flex-start;gap:8px}
   .home-head {display:flex;flex-direction:column;align-items:flex-start}
   .home-intro {order:1}
