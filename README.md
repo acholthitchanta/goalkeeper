@@ -33,7 +33,7 @@ AI goal breakdown
   - Within a month, you get weekly goals and daily tasks.
   - Longer goals get a milestone for each month, plus weekly goals and daily tasks for the near term.
 - **Progress:** 4, 12 or 26 week ranges, an activity heatmap, steps per week and recent wins.
-- **Accounts:** email/password or Google sign-in through Supabase Auth. Row-level security keeps each user's data private.
+- **Accounts:** email/password or Google login through Supabase Auth. Row-level security keeps each user's data private.
 - **Light and dark themes.**
 
 ## Why the AI might not work

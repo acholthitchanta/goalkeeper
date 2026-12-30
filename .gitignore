@@ -10,3 +10,4 @@ supabase/.branches/
 .vercel/
 .DS_Store
 *.log
+.AGENTS.md

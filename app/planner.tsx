@@ -119,7 +119,8 @@ export default function Planner({session,client}:{session:Session;client:Supabas
         const goal=goals.find(g=>g.id===s.goal_id);
         return <div className="overview-item" key={s.id}>
           <input type="checkbox" aria-label={"Complete "+s.title} checked={s.done} onChange={()=>complete(s)}/>
-          <button onClick={()=>open(new Date(s.scheduled+"T12:00"))}>
+          {/* Clicking the text checks the step off (or back on), same as the checkbox. */}
+          <button title={s.done?"Mark not done":"Mark done"} onClick={()=>complete(s)}>
             <span className={s.done?"line-through muted":""}>{s.title}</span>
             {goal && <small className="block">{goal.title}</small>}
           </button>
@@ -176,7 +177,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
 
   function planner(level:Level | "progress") {
     const sidebar = <aside>
-      <div className="row"><h2>Big goals</h2><button className="link" onClick={()=>setSelected("")}>all</button></div>
+      <div className="row"><h2>Your goals</h2><button className="link" onClick={()=>setSelected("")}>all</button></div>
       {goals.map(g=><button key={g.id} className="side" aria-pressed={selected===g.id}
         onClick={()=>setSelected(selected===g.id?"":g.id)}>
         <Cover key={g.photo ?? "blank"} client={client} path={g.photo} index={goals.indexOf(g)}/>
@@ -216,10 +217,13 @@ export default function Planner({session,client}:{session:Session;client:Supabas
           const parent=steps.find(p=>p.id===s.parent_id);
           return <div className="task" key={s.id}>
             <input type="checkbox" aria-label={"Complete "+s.title} checked={s.done} onChange={()=>complete(s)}/>
-            <button onClick={()=>setEditor({kind:"step",goal,level,step:s})}>
+            {/* Clicking the text checks the step off (or back on); the pencil opens the editor. */}
+            <button title={s.done?"Mark not done":"Mark done"} onClick={()=>complete(s)}>
               <span className={s.done?"line-through muted":""}>{s.title}</span>
               <small className="block">{goal.title}{parent && " / "+parent.title}</small>
             </button>
+            <button className="task-edit" aria-label={"Edit "+s.title} title="Edit" onClick={()=>setEditor({kind:"step",goal,level,step:s})}>
+              <Icon name="pencil" place="solo"/></button>
             {level==="daily" ? <Minutes step={s} save={minutes=>setMinutes(s,minutes)}/> :
               <button className="link" onClick={()=>setEditor({kind:"step",goal,parent:s,level:level==="monthly"?"weekly":"daily"})}>
                 <Icon name="plus"/>{level==="monthly"?"week":"task"}</button>}

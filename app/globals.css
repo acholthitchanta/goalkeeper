@@ -107,12 +107,19 @@ aside {position:sticky;top:100px;align-self:start;max-height:calc(100svh - 120px
 .day {display:grid;text-align:center;gap:5px;font-size:19px;padding:10px 0;border-bottom:1px solid var(--line)}
 .day[aria-pressed=true] {border-bottom:2px solid var(--blue)}
 .task,.win {border-bottom:1px solid var(--line);padding:17px 0}
-.task {display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:16px;align-items:center;font-size:16px}
+.task {display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;gap:16px;align-items:center;font-size:16px}
+.task-edit {color:var(--muted);display:grid;place-items:center}
+.task-edit:hover {color:var(--blue)}
 .task input {appearance:none;display:grid;place-items:center;border:1px solid #888;width:17px;height:17px;cursor:pointer}
 .task input:checked {background:var(--blue);border-color:var(--blue)}
 .task input:checked:after {content:"✓";font-size:13px;line-height:1;color:#111}
 dialog {margin:auto;padding:28px;width:min(510px,94vw);max-height:90svh;border:1px solid var(--line)}
 dialog::backdrop {background:#000b}
+dialog.auth {width:min(460px,94vw)}
+/* Log in / sign up links match the text around them instead of the smaller .link size. */
+dialog.auth .link,.site-header .log-in,[role=note] .link {font-size:inherit}
+dialog.auth .email {color:var(--fg);font-weight:600;overflow-wrap:anywhere}
+dialog.auth::backdrop {background:#000a;backdrop-filter:blur(4px)}
 dialog .cover {width:145px;margin-top:16px}
 dialog .cover span {font-size:22px}
 label {font-size:14px;color:var(--muted);display:block;margin:17px 0}
@@ -153,13 +160,20 @@ textarea {min-height:85px}
 .oauth {display:flex;align-items:center;gap:14px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .oauth button {border:1px solid var(--line);padding:9px 16px;color:var(--fg)}
 .oauth button:hover {border-color:var(--blue);color:var(--blue)}
+.oauth .google {display:inline-flex;align-items:center;gap:10px}
 [role=alert] {color:var(--fg)}
 .metrics {margin-top:36px;padding:24px 0;border-block:1px solid var(--line)}
 .metrics strong {display:block;font-size:32px;line-height:1.2}
 .stats,.charts figure {min-width:0}
 .charts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7%;margin:40px 0}
 figcaption {margin-bottom:20px}
-.heat {display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);height:150px;gap:3px}
+/* Square cells: each column is capped in width (set inline) and every cell is as tall as it is wide. */
+.heat {display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);gap:3px}
+.heat button {aspect-ratio:1;width:100%;min-width:0;padding:0}
+.heat-head {margin-bottom:14px}
+.heat-head figcaption {margin-bottom:0}
+.heat-months {display:grid;gap:3px;margin-bottom:6px}
+.heat-months small {font-size:12px;color:var(--muted);white-space:nowrap;overflow:visible;line-height:1.2;min-height:1.2em}
 [data-count] {background:var(--empty)}
 [data-count="1"] {background:#30446b}
 [data-count="2"] {background:#4064a7}
@@ -182,7 +196,7 @@ figure small i {display:block;width:10px;height:10px}
   .site-header {padding:16px 4%;flex-wrap:wrap;gap:10px}
   .site-header nav {order:3;width:100%;margin-left:0;justify-content:space-between;gap:7px!important}
   nav button {font-size:14px}
-  .site-header .settings {margin-left:auto}
+  .site-header .settings,.site-header .log-in {margin-left:auto}
   main {padding:22px 5% 60px}
   .planner {display:flex;flex-direction:column-reverse;gap:32px}
   aside {position:static;max-height:none;width:100%}
@@ -194,7 +208,7 @@ figure small i {display:block;width:10px;height:10px}
   .card-cover {min-height:150px}
   .card-body {padding:14px 16px}
   .task {font-size:14px;gap:9px}
-  .heat {gap:2px}
+  .heat,.heat-months {gap:2px}
   .row {flex-wrap:wrap}
   /* Daily date title stays on one line, shrinking with the screen. The arrows always sit below the title. */
   /* Full size until the screen is under 300px wide (9.2vw = 27.6px there), then it shrinks. Stays on one line;

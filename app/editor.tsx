@@ -6,6 +6,14 @@ import { iso, monday, period, shift, type Editor, type Goal, type Plan, type Ste
 
 const MAX_DAYS = 366;
 const WEEKDAYS = ["mon","tue","wed","thu","fri","sat","sun"];
+// Shown in turn while the AI works, so a long wait doesn't look stuck. The last line stays until it finishes.
+const STATUS = {
+  plan: ["Reading your goal…","Sizing the plan to your deadline…","Setting milestones…","Mapping out the weeks…",
+    "Filling in daily tasks…","Balancing the workload…","Almost there, tidying up…"],
+  adjust: ["Analyzing your current plan…","Checking what you've already finished…","Working in what changed…",
+    "Rescheduling your remaining tasks…","Rebalancing the weeks…","Almost there, tidying up…"]
+};
+const STATUS_MS = 2500;
 
 export default function EditDialog({editor, client, session, goals, steps, date, close, saved}: {
   editor: Editor; client: SupabaseClient; session: Session; goals: Goal[];
@@ -21,6 +29,7 @@ export default function EditDialog({editor, client, session, goals, steps, date,
   const [parent,setParent] = useState(editor.kind === "step" ? editor.step?.parent_id ?? editor.parent?.id ?? "" : "");
   const goal = editor.goal;
   const step = editor.kind === "step" ? editor.step : undefined;
+  const locked = !!step && steps.some(s => s.parent_id === step.id);
   const title = editor.kind === "goal" ? (goal ? "Edit goal" : "Add a goal")
     : editor.kind === "plan" ? "Break down this goal" : editor.kind === "adjust" ? "Adjust my plan"
     : (step ? "Edit" : "Add") + " " + editor.level + " step";
@@ -28,6 +37,18 @@ export default function EditDialog({editor, client, session, goals, steps, date,
   const mine = steps.filter(s => s.goal_id === goalId);
   const replaced = editor.kind !== "adjust" ? [] : mine.filter(s => !s.done &&
     (s.level === "daily" ? s.scheduled >= iso(date) : s.level === "weekly" && s.scheduled >= iso(monday(date))));
+  // Adjusting keeps the current plan's finish date unless it's changed, so the deadline doesn't have to be re-entered.
+  const lastPlanned = mine.reduce((last, s) => s.scheduled > last ? s.scheduled : last, "");
+  const keepDeadline = lastPlanned >= iso(date) ? lastPlanned : undefined;
+  // Index into STATUS while waiting for the AI; -1 when not generating.
+  const [phase,setPhase] = useState(-1);
+  const generating = phase >= 0;
+  useEffect(() => {
+    if (!generating) return;
+    const last = STATUS[editor.kind === "adjust" ? "adjust" : "plan"].length - 1;
+    const timer = setInterval(() => setPhase(p => Math.min(p + 1, last)), STATUS_MS);
+    return () => clearInterval(timer);
+  }, [generating, editor.kind]);
   // "Break down" without AI: the same task every chosen weekday until an end date.
   const [manual,setManual] = useState(false);
   const [amount,setAmount] = useState(30);
@@ -112,17 +133,22 @@ export default function EditDialog({editor, client, session, goals, steps, date,
         const adjust = adjusting ? {
           milestones: mine.filter(s => s.level === "monthly" && s.scheduled.slice(0,7) >= iso(date).slice(0,7)).slice(0,12)
             .map(s => ({title: s.title, month: s.scheduled.slice(0,7)})),
-          done: mine.filter(s => s.done && s.level !== "monthly").slice(-30).map(s => s.title)
+          done: mine.filter(s => s.done && s.level !== "monthly").slice(-30).map(s => s.title),
+          // The steps being replaced, soonest first (steps arrive sorted by date). Uses the steps already loaded with the page.
+          current: replaced.slice(0,150).map(s => ({level: s.level, date: s.scheduled, title: s.title, minutes: s.minutes}))
         } : undefined;
-        const response = await fetch("/api/plan", {
-          method: "POST",
-          headers: {"Content-Type":"application/json", Authorization:"Bearer "+session.access_token},
-          body: JSON.stringify({goal:target.title,focus:data.get("focus"),date:iso(date),
-            deadline:data.get("deadline") || undefined, adjust})
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not generate suggestions.");
-        setDraft(result);
+        setPhase(0);
+        try {
+          const response = await fetch("/api/plan", {
+            method: "POST",
+            headers: {"Content-Type":"application/json", Authorization:"Bearer "+session.access_token},
+            body: JSON.stringify({goal:target.title,focus:data.get("focus"),date:iso(date),
+              deadline:data.get("deadline") || undefined, adjust})
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error || "Could not generate suggestions.");
+          setDraft(result);
+        } finally { setPhase(-1); }
         return;
       }
       // Blank daily tasks are skipped. Parents are listed before children, so one insert keeps the links valid.
@@ -232,9 +258,12 @@ export default function EditDialog({editor, client, session, goals, steps, date,
             defaultValue={[goal?.motivation, goal?.meaning].filter(Boolean).join("\n\n")}/></label>
         </>}
         {editor.kind === "step" && <>
-          <label>Goal<select value={goalId} disabled={!!step} onChange={e=>{setGoalId(e.target.value);setParent("");}}>
+          {/* A step with steps under it stays with its goal: the children's links include the goal, so the database
+              would reject the move. Daily tasks (and empty weekly/monthly goals) can move; "Part of" resets to pick a new parent. */}
+          <label>Goal<select value={goalId} disabled={locked} onChange={e=>{setGoalId(e.target.value);setParent("");}}>
             {goals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}
           </select></label>
+          {locked && <small className="block">This step has steps under it, so it stays with its goal.</small>}
           {editor.level !== "monthly" && <label>Part of<select value={parent} onChange={e=>setParent(e.target.value)}>
             <option value="">No parent milestone</option>
             {steps.filter(s=>s.goal_id===goalId && s.level===(editor.level==="daily"?"weekly":"monthly"))
@@ -292,8 +321,8 @@ export default function EditDialog({editor, client, session, goals, steps, date,
             {goals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}
           </select></label>
           {!draft ? <><label>What changed?<textarea maxLength={500} name="focus" placeholder="I fell behind last week and only have 15 minutes on weekdays now."/></label>
-            <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>
-            <small>Makes new weekly goals and daily tasks for this goal. You review them first; saving replaces the {replaced.length} unfinished
+            <label>Finish by (optional)<input key={goalId} type="date" name="deadline" min={iso(date)} defaultValue={keepDeadline}/></label>
+            <small>Reworks the current plan for this goal: your remaining tasks are kept and rescheduled around what changed. {keepDeadline && "Finish date is taken from your current plan. "}You review the new plan first; saving replaces the {replaced.length} unfinished
               weekly and daily step{replaced.length === 1 ? "" : "s"} from this week on. Completed steps and monthly milestones stay. NOTE I have no money to pay for tokens so you'll have to contact me so your account can use the AI
               </small></>
             : <><small className="block">Edit anything before saving. Clear a daily task to skip that day. The number is minutes.
@@ -301,12 +330,13 @@ export default function EditDialog({editor, client, session, goals, steps, date,
               {branch(null)}
               <button type="button" onClick={()=>setDraft(undefined)}>revise constraints</button></>}
         </>}
+        {generating && <p role="status" className="muted">{STATUS[editor.kind === "adjust" ? "adjust" : "plan"][phase]}</p>}
         <p role="alert">{error}</p>
         <div className="flex justify-end items-center gap-6 mt-6">
           {editor.kind === "goal" && goal && <button type="button" className="mr-auto danger" onClick={removeGoal}>delete goal</button>}
           {step && <button type="button" className="mr-auto danger" onClick={removeStep}>delete</button>}
           <button type="button" onClick={close}>cancel</button>
-          <button className="primary">{busy ? "working…" : editor.kind === "plan" && manual ? "add tasks"
+          <button className="primary">{generating ? "generating…" : busy ? "working…" : editor.kind === "plan" && manual ? "add tasks"
             : (editor.kind === "plan" || editor.kind === "adjust") && !draft
             ? "generate plan" : editor.kind === "adjust" ? "replace plan" : "save"}</button>
         </div>
