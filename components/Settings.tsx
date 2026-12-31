@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import Icon from "./icons";
+import Icon from "@/components/Icon";
 
 // Accent colors for the dark and light themes. The chosen one replaces --blue (see globals.css).
 export const accents = {

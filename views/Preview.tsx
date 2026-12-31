@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Footer from "./footer";
-import Icon from "./icons";
+import Footer from "@/components/Footer";
+import Icon from "@/components/Icon";
 
 // Sample goals on the signed-out home page. Real goals load only after logging in.
 // Photos live in public/samples; a goal without one shows the numbered placeholder.

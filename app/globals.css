@@ -106,6 +106,10 @@ aside {position:sticky;top:100px;align-self:start;max-height:calc(100svh - 120px
 .side-text {min-width:0}
 .day {display:grid;text-align:center;gap:5px;font-size:19px;padding:10px 0;border-bottom:1px solid var(--line)}
 .day[aria-pressed=true] {border-bottom:2px solid var(--blue)}
+/* Daily view: tasks on the left, that day's notes on the right. Narrower screens stack the notes under the tasks. */
+.daily-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,32%);gap:40px;align-items:start}
+.day-notes textarea {min-height:220px;margin-top:12px;resize:vertical;line-height:1.5}
+.day-notes textarea:disabled {opacity:.6}
 .task,.win {border-bottom:1px solid var(--line);padding:17px 0}
 /* The last column (minutes, or "+ task"/"+ week") has a fixed width so every row's edit pencil lines up. */
 .task {display:grid;grid-template-columns:18px minmax(0,1fr) auto 68px;gap:16px;align-items:center;font-size:16px}
@@ -192,6 +196,7 @@ figure small i {display:block;width:10px;height:10px}
 @media(max-width:1000px){
   .charts {grid-template-columns:minmax(0,1fr);gap:32px}
   .planner {gap:5%}
+  .daily-layout {grid-template-columns:minmax(0,1fr);gap:32px}
   h1 {font-size:26px}
 }
 @media(max-width:700px){

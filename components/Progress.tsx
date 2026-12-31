@@ -1,6 +1,6 @@
 import { useState } from "react";
-import Icon from "./icons";
-import { iso, monday, shift, type Goal, type Step } from "./model";
+import Icon from "@/components/Icon";
+import { iso, monday, shift, type Goal, type Step } from "@/lib/model";
 
 const short = (d:Date) => d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
 const countLabel = (n:number) => n+" step"+(n===1?"":"s");

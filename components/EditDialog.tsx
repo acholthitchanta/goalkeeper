@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import Cover from "./cover";
-import Icon from "./icons";
-import { iso, monday, period, shift, type Editor, type Goal, type Plan, type Step } from "./model";
+import Cover from "@/components/Cover";
+import Icon from "@/components/Icon";
+import { iso, monday, period, shift, type Editor, type Goal, type Plan, type Step } from "@/lib/model";
 
 const MAX_DAYS = 366;
 const WEEKDAYS = ["mon","tue","wed","thu","fri","sat","sun"];

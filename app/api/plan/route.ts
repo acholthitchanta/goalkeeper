@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Plan, PlanStep, Scope } from "../../model";
+import type { Plan, PlanStep, Scope } from "@/lib/model";
 
 const input = z.object({
   goal: z.string().trim().min(1).max(200),

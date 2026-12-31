@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import Cover from "./cover";
-import EditDialog from "./editor";
-import Progress from "./progress";
-import Footer from "./footer";
+import Cover from "@/components/Cover";
+import DayNotes from "@/components/DayNotes";
+import EditDialog from "@/components/EditDialog";
+import Progress from "@/components/Progress";
+import Footer from "@/components/Footer";
 import Image from "next/image";
-import Icon from "./icons";
-import Settings, { type Accent } from "./settings";
-import { iso, monday, shift, period, type Goal, type Step, type Editor, type Level } from "./model";
+import Icon from "@/components/Icon";
+import Settings, { type Accent } from "@/components/Settings";
+import { iso, monday, shift, period, type Goal, type Step, type Editor, type Level } from "@/lib/model";
 
 const tabs = ["home","daily","weekly","monthly","progress"] as const;
 // A year of tasks can exceed the default PostgREST response limit.
@@ -215,7 +216,8 @@ export default function Planner({session,client}:{session:Session;client:Supabas
           {week.map(d=><button className="day" aria-pressed={iso(date)===iso(d)} key={iso(d)} onClick={()=>setDate(d)}>
             <small>{format(d,{weekday:"short"}).toLowerCase()}</small>{d.getDate()}</button>)}
         </div>}
-        <div className="row mt-8"><h3>{level} {level==="daily"?"tasks":"goals"}</h3>
+        <div className={level==="daily" ? "daily-layout mt-8" : "mt-8"}><div>
+        <div className="row"><h3>{level} {level==="daily"?"tasks":"goals"}</h3>
           {focus && selected && <button className="link" onClick={()=>setEditor({kind:"plan",goal:focus})}><Icon name="sparkles"/>break down goal</button>}</div>
         {list.map(s=>{
           const goal=goals.find(g=>g.id===s.goal_id);
@@ -237,6 +239,9 @@ export default function Planner({session,client}:{session:Session;client:Supabas
         })}
         {focus ? <button className="mt-6 link" onClick={()=>setEditor({kind:"step",goal:focus,level})}>
           <Icon name="plus"/>add {level==="daily"?"a task":"a goal"}</button> : <p>Add a big goal to start planning.</p>}
+        </div>
+        {level==="daily" && <DayNotes key={iso(date)} client={client} owner={session.user.id} day={iso(date)}/>}
+        </div>
       </section>
     </div>;
   }

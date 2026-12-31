@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { db } from "./client";
-import Planner from "./planner";
-import Footer from "./footer";
-import Preview from "./preview";
-import Icon from "./icons";
+import { db } from "@/lib/client";
+import Planner from "@/views/Planner";
+import Footer from "@/components/Footer";
+import Preview from "@/views/Preview";
+import Icon from "@/components/Icon";
 import Image from "next/image";
 
 export default function Page() {
