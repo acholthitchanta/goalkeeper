@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import Cover from "@/components/Cover";
 import DayNotes from "@/components/DayNotes";
@@ -62,7 +62,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
   const load = useCallback(async (message="")=>{
     try {
       const [g,s] = await Promise.all([
-        client.from("goals").select("*").order("created_at"),
+        client.from("goals").select("*").order("position").order("created_at"),
         fetchSteps(client)
       ]);
       if (g.error || s.error) {
@@ -95,6 +95,54 @@ export default function Planner({session,client}:{session:Session;client:Supabas
   // completed_at is set by the database; a local timestamp stands in until the save returns, so Progress updates right away.
   const complete = (s:Step)=>update(s,{done:!s.done, completed_at:!s.done ? new Date().toISOString() : null});
   const setMinutes = (s:Step,minutes:number)=>update(s,{minutes});
+
+  // Reordering shows right away; positions are saved as 0, 1, 2… for the goals whose place changed.
+  // If a save fails, the goals reload so the board matches the database again.
+  async function saveGoalOrder(order:Goal[]) {
+    setGoals(order.map((g,i)=>({...g,position:i})));
+    const changed = order.flatMap((g,i)=>g.position===i ? [] : [{id:g.id,position:i}]);
+    const results = await Promise.all(changed.map(g=>client.from("goals").update({position:g.position}).eq("id",g.id)));
+    const failed = results.find(r=>r.error);
+    if (failed) void load(failed.error!.message);
+  }
+  // Steps save through update(), so each one shows at once and goes back on its own if its save fails.
+  const saveStepOrder = (order:Step[])=>order.forEach((s,i)=>{ if (s.position!==i) void update(s,{position:i}); });
+
+  // Drag to reorder: goal cards on the home page, and the task lists in the daily, weekly and monthly views.
+  // While dragging, the list previews the new order (by id); letting go saves it, and Escape or dropping
+  // outside the list puts it back. One drag at a time, so a single state covers every list.
+  // over is the item last swapped with: entering its child elements again mustn't swap straight back.
+  const [drag,setDrag] = useState<{list:string;id:string;order:string[];over?:string}>();
+  function sortable<T extends {id:string}>(list:string, items:T[], save:(order:T[])=>void) {
+    const active = drag?.list===list ? drag : undefined;
+    const byId = new Map(items.map(i=>[i.id,i]));
+    const shown = active ? active.order.flatMap(id=>byId.get(id) ?? []) : items;
+    const accept = (e:DragEvent)=>{ if (active) { e.preventDefault(); e.dataTransfer.dropEffect="move"; } };
+    return {shown,
+      // On the list itself, so letting go in a gap between items still counts as a drop.
+      area: {onDragOver:accept, onDrop:(e:DragEvent)=>e.preventDefault()},
+      item: (it:T, className:string, name:string)=>({draggable:true, className:className+(active?.id===it.id ? " dragging" : ""),
+        onDragStart:(e:DragEvent)=>{
+          e.stopPropagation(); e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",name);
+          setDrag({list,id:it.id,order:items.map(i=>i.id)});
+        },
+        onDragEnter:()=>{
+          if (!active || active.over===it.id) return;
+          if (active.id===it.id) return setDrag({...active,over:undefined});
+          const order = active.order.filter(id=>id!==active.id);
+          const to = active.order.indexOf(it.id);
+          if (to<0) return;
+          order.splice(to,0,active.id);
+          setDrag({...active,order,over:it.id});
+        },
+        onDragOver:accept,
+        onDragEnd:(e:DragEvent)=>{
+          if (active && e.dataTransfer.dropEffect!=="none") save(shown);
+          setDrag(undefined);
+        }})};
+  }
+  // Steps someone has dragged come first, in their saved order; the rest keep date order after them.
+  const ordered = (list:Step[])=>[...list].sort((a,b)=>(a.position ?? Infinity)-(b.position ?? Infinity) || 0);
   const focus = goals.find(g=>g.id===selected) ?? goals[0];
   const addGoal = <button className="link" onClick={()=>setEditor({kind:"goal"})}><Icon name="plus"/>add a goal</button>;
   const today = new Date();
@@ -111,20 +159,22 @@ export default function Planner({session,client}:{session:Session;client:Supabas
   }
   // Home page summary of what's planned for the current day, week and month.
   function overview(level:Level) {
-    const items = steps.filter(s=>s.level===level && period(new Date(s.scheduled+"T12:00"),level)===period(today,level));
+    const items = ordered(steps.filter(s=>s.level===level && period(new Date(s.scheduled+"T12:00"),level)===period(today,level)));
     const done = items.filter(s=>s.done).length;
     const heading = level==="daily" ? "Today" : level==="weekly" ? "This week" : "This month";
     const when = level==="daily" ? format(today,{weekday:"long",month:"short",day:"numeric"})
       : level==="weekly" ? [monday(today),shift(monday(today),6)].map(d=>format(d,{month:"short",day:"numeric"})).join(" – ")
       : format(today,{month:"long",year:"numeric"});
     const open = (d:Date)=>{setDate(d);setSelected("");setView(level);};
+    // Same saved order as the matching daily, weekly or monthly view.
+    const sort = sortable("home:"+level,items,saveStepOrder);
     return <section key={level}>
       <small className="block">{when}</small>
       <div className="row"><h2 className="title"><button className="heading-link" onClick={()=>open(today)}>{heading}<Icon name="arrowUpRight" place="after"/></button></h2><small>{done} of {items.length} done</small></div>
       <div className="progress overview-bar"><div><span style={{width:(items.length ? done/items.length*100 : 0)+"%"}}/></div></div>
-      {items.map(s=>{
+      <div {...sort.area}>{sort.shown.map(s=>{
         const goal=goals.find(g=>g.id===s.goal_id);
-        return <div className="overview-item" key={s.id}>
+        return <div key={s.id} {...sort.item(s,"overview-item",s.title)}>
           <input type="checkbox" aria-label={"Complete "+s.title} checked={s.done} onChange={()=>complete(s)}/>
           {/* Clicking the text checks the step off (or back on), same as the checkbox. */}
           <button title={s.done?"Mark not done":"Mark done"} onClick={()=>complete(s)}>
@@ -133,11 +183,12 @@ export default function Planner({session,client}:{session:Session;client:Supabas
           </button>
           {level==="daily" ? <Minutes step={s} save={minutes=>setMinutes(s,minutes)}/> : <span/>}
         </div>;
-      })}
+      })}</div>
       {!items.length && <p>Nothing planned yet.</p>}
     </section>;
   }
 
+  const board = sortable("goals",goals,saveGoalOrder);
   const home = <>
     <div className="home-head"><h1>My {today.getFullYear()} Plan</h1>
       <div className="home-actions flex flex-wrap items-center gap-x-6 gap-y-2">{addGoal}
@@ -146,25 +197,26 @@ export default function Planner({session,client}:{session:Session;client:Supabas
       </div>
       <p className="home-intro">Goals that I want to achieve this year!</p>
     </div>
-    <div className="board grid lg:grid-cols-2 gap-x-10 gap-y-8 mt-10">
-      {goals.map((g,index)=>{
+    <div className="board grid lg:grid-cols-2 gap-x-10 gap-y-8 mt-10" {...board.area}>
+      {board.shown.map(g=>{
         const open = steps.filter(s=>s.goal_id===g.id && !s.done);
         const next = open.find(s=>s.level==="daily") ?? open[0];
         const edit = ()=>setEditor({kind:"goal",goal:g});
-        return <article key={g.id} className="card">
+        return <article key={g.id} {...board.item(g,"card",g.title)}>
           <button className="card-edit" aria-label={"Edit "+g.title} title="Edit goal" onClick={edit}><Icon name="pencil" place="solo"/></button>
           <button className="card-cover" aria-label={"Edit "+g.title} onClick={edit}>
-            <Cover key={g.photo ?? "blank"} client={client} path={g.photo} index={index}/>
+            {/* The saved index, so a placeholder cover keeps its art while the card is dragged around. */}
+            <Cover key={g.photo ?? "blank"} client={client} path={g.photo} index={goals.indexOf(g)}/>
           </button>
           <div className="card-body">
             <button className="title" onClick={edit}>{g.title}</button>
             {(g.meaning || g.motivation) && <p className="meaning">{[g.motivation, g.meaning].filter(Boolean).join("\n\n")}</p>}
             {progress(g)}
+            {next && <button className="card-next" title="Next small step" onClick={()=>{
+              setSelected(g.id); setDate(new Date(next.scheduled+"T12:00"));setView(next.level);
+            }}>next: {next.title}</button>}
             <div className="card-actions">
-              <button title="Next small step" onClick={()=>{
-                if (!next) return setEditor({kind:"step",level:"daily",goal:g});
-                setSelected(g.id); setDate(new Date(next.scheduled+"T12:00"));setView(next.level);
-              }}>{next ? "next: "+next.title : <><Icon name="plus"/>add a step</>}</button>
+              <button className="link" onClick={()=>{setDate(new Date());setEditor({kind:"step",level:"daily",goal:g});}}><Icon name="plus"/>add a task</button>
               <button className="link" onClick={()=>{setDate(new Date());setEditor({kind:"plan",goal:g});}}><Icon name="sparkles"/>break down</button>
             </div>
           </div>
@@ -198,8 +250,10 @@ export default function Planner({session,client}:{session:Session;client:Supabas
     if(level==="progress") return <div className="planner">{sidebar}
       <Progress goals={goals} steps={steps.filter(s=>!selected||selected===s.goal_id)} selected={selected}/>
     </div>;
-    const list=steps.filter(s=>s.level===level && (!selected || selected===s.goal_id)
-      && period(new Date(s.scheduled+"T12:00"),level)===period(date,level));
+    const list=ordered(steps.filter(s=>s.level===level && (!selected || selected===s.goal_id)
+      && period(new Date(s.scheduled+"T12:00"),level)===period(date,level)));
+    // Keyed by view and period, so a drag can't carry over to another day's list.
+    const sort=sortable(level+":"+period(date,level),list,saveStepOrder);
     const title=level==="daily" ? format(date,{weekday:"long",month:"long",day:"numeric"})
       : level==="monthly" ? format(date,{month:"long",year:"numeric"})
       : [start,week[6]].map(d=>format(d,{month:"short",day:"numeric"})).join(" – ");
@@ -219,11 +273,11 @@ export default function Planner({session,client}:{session:Session;client:Supabas
         <div className={level==="daily" ? "daily-layout mt-8" : "mt-8"}><div>
         <div className="row"><h3>{level} {level==="daily"?"tasks":"goals"}</h3>
           {focus && selected && <button className="link" onClick={()=>setEditor({kind:"plan",goal:focus})}><Icon name="sparkles"/>break down goal</button>}</div>
-        {list.map(s=>{
+        <div {...sort.area}>{sort.shown.map(s=>{
           const goal=goals.find(g=>g.id===s.goal_id);
           if (!goal) return null;
           const parent=steps.find(p=>p.id===s.parent_id);
-          return <div className="task" key={s.id}>
+          return <div key={s.id} {...sort.item(s,"task",s.title)}>
             <input type="checkbox" aria-label={"Complete "+s.title} checked={s.done} onChange={()=>complete(s)}/>
             {/* Clicking the text checks the step off (or back on); the pencil opens the editor. */}
             <button title={s.done?"Mark not done":"Mark done"} onClick={()=>complete(s)}>
@@ -236,7 +290,7 @@ export default function Planner({session,client}:{session:Session;client:Supabas
               <button className="link" onClick={()=>setEditor({kind:"step",goal,parent:s,level:level==="monthly"?"weekly":"daily"})}>
                 <Icon name="plus"/>{level==="monthly"?"week":"task"}</button>}
           </div>;
-        })}
+        })}</div>
         {focus ? <button className="mt-6 link" onClick={()=>setEditor({kind:"step",goal:focus,level})}>
           <Icon name="plus"/>add {level==="daily"?"a task":"a goal"}</button> : <p>Add a big goal to start planning.</p>}
         </div>

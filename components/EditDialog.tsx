@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import Cover from "@/components/Cover";
 import Icon from "@/components/Icon";
-import { iso, monday, period, shift, type Editor, type Goal, type Plan, type Step } from "@/lib/model";
+import { iso, monday, period, shift, type Editor, type Goal, type Grouping, type Plan, type Step } from "@/lib/model";
 
 const MAX_DAYS = 366;
 const WEEKDAYS = ["mon","tue","wed","thu","fri","sat","sun"];
@@ -56,15 +56,28 @@ export default function EditDialog({editor, client, session, goals, steps, date,
   const [weekdays,setWeekdays] = useState([true,true,true,true,true,true,true]); // Monday first
   const [from,setFrom] = useState(""); // blank starts today
   const [until,setUntil] = useState(() => iso(shift(date, 27)));
+  // What the daily tasks are grouped under: the AI plan defaults to milestones, a routine to none.
+  const [aiGroup,setAiGroup] = useState<Grouping>("monthly");
+  const [routineGroup,setRoutineGroup] = useState<Grouping>("none");
   const start = from ? new Date(from+"T12:00") : date;
+  const weekOf = (d: string) => period(new Date(d+"T12:00"), "weekly");
   const schedule = (() => {
     const dates: string[] = [];
     for (let d = new Date(start); iso(d) <= until && dates.length <= MAX_DAYS; d = shift(d, 1))
       if (weekdays[(d.getDay()+6)%7]) dates.push(iso(d));
     const count = weekdays.filter(Boolean).length;
     const minutes = unit === "day" ? amount : count ? Math.round(amount / count) : 0;
-    return {dates, minutes};
+    const weeks = routineGroup === "none" ? 0 : new Set(dates.map(weekOf)).size;
+    const months = routineGroup === "monthly" ? new Set(dates.map(d => d.slice(0,7))).size : 0;
+    return {dates, minutes, weeks, months};
   })();
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const groupPicker = (label: string, value: Grouping, set: (g: Grouping) => void) =>
+    <label>{label}<select value={value} onChange={e=>set(e.target.value as Grouping)}>
+      <option value="monthly">a monthly milestone, with weekly goals</option>
+      <option value="weekly">a weekly goal each week</option>
+      <option value="none">nothing, daily tasks only</option>
+    </select></label>;
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -123,10 +136,31 @@ export default function EditDialog({editor, client, session, goals, steps, date,
         if (dates.length > MAX_DAYS) throw new Error("Choose an end date within a year.");
         if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)
           throw new Error(unit === "week" && minutes < 1 ? "That's under a minute a day. Add time or pick fewer days." : "Each day needs 1–1440 minutes.");
-        const {error} = await client.from("steps").insert(dates.map(scheduled =>
-          ({goal_id: target.id, parent_id: null, level: "daily", title: name, scheduled, minutes})));
+        // One milestone per month and one weekly goal per week the routine touches, each dated on its first routine day.
+        // A week spanning two months stays under the month it starts in. Parents go before children in the insert.
+        const monthTitle = String(data.get("monthTitle") ?? "").trim();
+        const weekTitle = String(data.get("weekTitle") ?? "").trim();
+        const months = new Map<string, string>(), weeks = new Map<string, string>();
+        const rows: {id: string; goal_id: string; parent_id: string | null; level: string; title: string;
+          scheduled: string; minutes: number | null}[] = [];
+        for (const scheduled of dates) {
+          const month = scheduled.slice(0,7), week = weekOf(scheduled);
+          if (routineGroup === "monthly" && !months.has(month)) {
+            months.set(month, crypto.randomUUID());
+            rows.push({id: months.get(month)!, goal_id: target.id, parent_id: null, level: "monthly", title: monthTitle, scheduled, minutes: null});
+          }
+          if (routineGroup !== "none" && !weeks.has(week)) {
+            weeks.set(week, crypto.randomUUID());
+            rows.push({id: weeks.get(week)!, goal_id: target.id, parent_id: months.get(month) ?? null, level: "weekly",
+              title: weekTitle, scheduled, minutes: null});
+          }
+          rows.push({id: crypto.randomUUID(), goal_id: target.id, parent_id: weeks.get(week) ?? null, level: "daily",
+            title: name, scheduled, minutes});
+        }
+        const {error} = await client.from("steps").insert(rows);
         if (error) throw error;
-        return saved(`Added ${dates.length} daily tasks to ${target.title}.`);
+        const groups = [months.size && plural(months.size, "monthly milestone"), weeks.size && plural(weeks.size, "weekly goal")].filter(Boolean);
+        return saved(`Added ${plural(dates.length, "daily task")}${groups.length ? " under "+groups.join(" and ") : ""} to ${target.title}.`);
       }
       if (!draft) {
         // Adjusting keeps the goal's milestones, so the model gets them plus recent progress to build on.
@@ -143,7 +177,7 @@ export default function EditDialog({editor, client, session, goals, steps, date,
             method: "POST",
             headers: {"Content-Type":"application/json", Authorization:"Bearer "+session.access_token},
             body: JSON.stringify({goal:target.title,focus:data.get("focus"),date:iso(date),
-              deadline:data.get("deadline") || undefined, adjust})
+              deadline:data.get("deadline") || undefined, adjust, group: adjusting ? undefined : aiGroup})
           });
           const result = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(result.error || "Could not generate suggestions.");
@@ -170,7 +204,6 @@ export default function EditDialog({editor, client, session, goals, steps, date,
       // Steps that stay (completed ones, or overdue tasks from earlier this week) but sit under a replaced
       // weekly goal move to the new goal for their week. The database won't delete a step that still has children.
       const replacedIds = new Set(replaced.map(s => s.id));
-      const weekOf = (d: string) => period(new Date(d+"T12:00"), "weekly");
       const newWeeks = new Map(rows.filter(r => r.level === "weekly").map(r => [weekOf(r.scheduled), r.id]));
       const moves = new Map<string | null, string[]>();
       for (const s of steps) if (s.parent_id && replacedIds.has(s.parent_id) && !replacedIds.has(s.id)) {
@@ -304,14 +337,22 @@ export default function EditDialog({editor, client, session, goals, steps, date,
               <label className="flex-1">Until<input type="date" required min={iso(start)} max={iso(shift(start, MAX_DAYS-1))} value={until}
                 onChange={e=>setUntil(e.target.value)}/></label>
             </span>
+            {groupPicker("Group the tasks under", routineGroup, setRoutineGroup)}
+            {routineGroup === "monthly" && <label>Monthly milestone
+              <input name="monthTitle" required maxLength={200} defaultValue={editor.goal.title}/></label>}
+            {routineGroup !== "none" && <label>Weekly goal
+              <input name="weekTitle" required maxLength={200} defaultValue={"Keep up my routine"}/></label>}
             <small className="block">{schedule.dates.length && schedule.minutes >= 1
-              ? `Adds ${schedule.dates.length} daily task${schedule.dates.length === 1 ? "" : "s"} of ${schedule.minutes} min, starting ${schedule.dates[0]}.`
+              ? `Adds ${plural(schedule.dates.length, "daily task")} of ${schedule.minutes} min${[
+                  schedule.months && plural(schedule.months, "monthly milestone"), schedule.weeks && plural(schedule.weeks, "weekly goal")
+                ].filter(Boolean).reduce((s, g, i) => s + (i ? " and " : " under ") + g, "")}, starting ${schedule.dates[0]}.`
               : "Pick days and enough time to make at least one task."}</small>
-          </> : !draft ? <><label>Time available and constraints<textarea maxLength={500} name="focus" placeholder="I have 20 minutes today and an exam on Friday."/></label>
+          </> : !draft ? <><label>Time available and constraints<textarea maxLength={5000} name="focus" placeholder="I have 20 minutes today and an exam on Friday."/></label>
             <label>Finish by (optional)<input type="date" name="deadline" min={iso(date)}/></label>
+            {groupPicker("Group daily tasks under", aiGroup, setAiGroup)}
             <small>A finish date sizes the plan: within a week makes it a weekly goal, within a month a monthly goal, later a long-term goal. You can edit the suggestions before saving. [NOTE] I have no money to pay for tokens so you'll have to contact me so your account can use the AI</small></>
             : <>{draft.scope !== "open" && <p>Planned as a {draft.scope === "yearly" ? "long-term" : draft.scope} goal, due {draft.deadline}.</p>}
-              {draft.scope === "yearly" && <small>Each month has a milestone. Weekly goals and daily tasks cover the near term; break the goal down again later for the next stretch.</small>}
+              {draft.scope === "yearly" && aiGroup === "monthly" && <small>Each month has a milestone. Weekly goals and daily tasks cover the near term; break the goal down again later for the next stretch.</small>}
               <small className="block">Edit anything before saving. Clear a daily task to skip that day. The number is minutes.</small>
               {branch(null)}
               <button type="button" onClick={()=>setDraft(undefined)}>revise constraints</button></>}

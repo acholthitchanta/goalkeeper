@@ -72,9 +72,14 @@ small {font-size:13px}
 .card-body {display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:18px 22px}
 .card-body .title {font-size:16px}
 .card-body p {margin-top:8px}
-.card-actions {display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;margin-top:10px;font-size:13px;color:var(--muted)}
-.card-actions button:first-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-next {max-width:100%;margin-top:10px;font-size:13px;color:var(--muted);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-next:hover {color:var(--fg)}
+.card-actions {display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;width:100%;margin-top:10px}
 .card-actions .link {flex:none;font-size:13px}
+/* Reordering by drag: goal cards on the home page, tasks in the daily, weekly and monthly lists. */
+.card[draggable],.task[draggable],.overview-item[draggable] {cursor:grab}
+.card.dragging,.task.dragging,.overview-item.dragging {opacity:.4}
+.card img {-webkit-user-drag:none}
 .board p {font-size:13px;line-height:1.6}
 .board .meaning {color:var(--fg)}
 .cover {display:grid;place-items:center;width:100%;aspect-ratio:1.05;background-position:center;background-size:cover;background-repeat:no-repeat;margin-bottom:20px;overflow:hidden}

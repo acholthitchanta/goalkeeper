@@ -1,11 +1,13 @@
 export type Goal = {
   id: string; title: string; motivation: string; meaning: string; photo: string | null;
+  position: number; // home page order, lowest first
 };
 export const levels = ["monthly","weekly","daily"] as const;
 export type Level = typeof levels[number];
 export type Step = {
   id: string; goal_id: string; parent_id: string | null; level: Level; title: string;
   scheduled: string; minutes: number | null; done: boolean; completed_at: string | null;
+  position: number | null; // order within its day/week/month list once dragged; null keeps date order
 };
 export type Editor =
   | { kind: "goal"; goal?: Goal }
@@ -38,3 +40,7 @@ export type PlanStep = {
   title: string; minutes: number | null;
 };
 export type Plan = { scope: Scope; deadline?: string; steps: PlanStep[] };
+// What a breakdown's daily tasks are grouped under. The database links daily → weekly → monthly,
+// so a monthly milestone always holds weekly goals, which hold the daily tasks.
+export const groupings = ["monthly","weekly","none"] as const;
+export type Grouping = typeof groupings[number];
